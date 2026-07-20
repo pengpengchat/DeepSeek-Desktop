@@ -57,7 +57,7 @@ namespace WindowsFormsApp1
         // ========== 控件 ==========
         private Form1 mainForm;
         private Panel bubblePanel;
-        private Label iconLabel;
+        private PictureBox iconPicture;
         private NotifyIcon trayIcon;
         private ContextMenuStrip trayMenu;
         private bool mainFormVisible = false;
@@ -67,15 +67,16 @@ namespace WindowsFormsApp1
         private Point dragStart;
 
         // ========== 颜色 ==========
-        private static readonly Color COLOR_NORMAL = Color.FromArgb(55, 55, 62);
-        private static readonly Color COLOR_HOVER = Color.FromArgb(70, 70, 80);
-        private static readonly Color COLOR_PRESS = Color.FromArgb(40, 40, 48);
+        private static readonly Color COLOR_NORMAL = Color.FromArgb(45, 45, 51);
+        private static readonly Color COLOR_HOVER = Color.FromArgb(58, 58, 66);
+        private static readonly Color COLOR_PRESS = Color.FromArgb(38, 38, 46);
         private static readonly Color COLOR_ACCENT = Color.FromArgb(79, 139, 255);
         private static readonly Color COLOR_SHADOW = Color.FromArgb(60, 0, 0, 0);
 
-        // ========== 悬停动画状态 ==========
+        // ========== 悬停/点击动画状态 ==========
         private Timer hoverTimer;
         private float hoverScale = 1.0f;
+        private float pressScale = 1.0f;
         private bool isHovered = false;
         private bool isPressed = false;
 
@@ -148,14 +149,12 @@ namespace WindowsFormsApp1
             bubblePanel.Paint += BubblePanel_Paint;
 
             // ---- 图标（必须先创建，后续控件可能引用它） ----
-            iconLabel = new Label
+            iconPicture = new PictureBox
             {
-                Text = "🧠",
-                Font = new Font("Segoe UI", 20F),
-                ForeColor = Color.White,
+                Image = DeepSeekIcon.GetEmblemImage(),
+                SizeMode = PictureBoxSizeMode.Zoom,
                 Size = new Size(BUBBLE_SIZE, BUBBLE_SIZE),
                 Location = new Point(0, 0),
-                TextAlign = ContentAlignment.MiddleCenter,
                 BackColor = Color.Transparent,
                 Cursor = Cursors.Hand
             };
@@ -180,15 +179,15 @@ namespace WindowsFormsApp1
             bubblePanel.MouseEnter += (s, e) => { isHovered = true; hoverTimer.Start(); };
             bubblePanel.MouseLeave += (s, e) => { isHovered = false; hoverTimer.Start(); };
 
-            iconLabel.MouseDown += Bubble_MouseDown;
-            iconLabel.MouseMove += Bubble_MouseMove;
-            iconLabel.MouseUp += Bubble_MouseUp;
-            iconLabel.MouseClick += Bubble_MouseClick;
-            iconLabel.MouseEnter += (s, e) => { isHovered = true; hoverTimer.Start(); };
-            iconLabel.MouseLeave += (s, e) => { isHovered = false; hoverTimer.Start(); };
+            iconPicture.MouseDown += Bubble_MouseDown;
+            iconPicture.MouseMove += Bubble_MouseMove;
+            iconPicture.MouseUp += Bubble_MouseUp;
+            iconPicture.MouseClick += Bubble_MouseClick;
+            iconPicture.MouseEnter += (s, e) => { isHovered = true; hoverTimer.Start(); };
+            iconPicture.MouseLeave += (s, e) => { isHovered = false; hoverTimer.Start(); };
 
             // ---- 组装 ----
-            bubblePanel.Controls.Add(iconLabel);
+            bubblePanel.Controls.Add(iconPicture);
             this.Controls.Add(bubblePanel);
 
             // 设置圆形区域
@@ -218,7 +217,7 @@ namespace WindowsFormsApp1
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
 
             int size = BUBBLE_SIZE;
-            float s = hoverScale;
+            float s = hoverScale * pressScale;
             float offset = (size - size * s) / 2f;
             float drawSize = size * s;
 
@@ -259,14 +258,28 @@ namespace WindowsFormsApp1
                 g.DrawEllipse(borderPen, offset, offset, drawSize, drawSize);
             }
 
-            // ---- 🧠 图标（用文字绘制，保证兼容性） ----
-            float iconSize = drawSize * 0.55f;
-            using (var iconFont = new Font("Segoe UI Emoji", iconSize, FontStyle.Regular, GraphicsUnit.Pixel))
+            // ---- 内圈光晕（玻璃质感） ----
+            float glowInset = drawSize * 0.08f;
+            using (var innerGlowPath = new GraphicsPath())
             {
-                var textSize = g.MeasureString("🧠", iconFont);
-                float tx = offset + (drawSize - textSize.Width) / 2f;
-                float ty = offset + (drawSize - textSize.Height) / 2f + 1;
-                g.DrawString("🧠", iconFont, Brushes.White, tx, ty);
+                innerGlowPath.AddEllipse(offset + glowInset, offset + glowInset, drawSize - glowInset * 2, drawSize - glowInset * 2);
+                using (var innerBrush = new PathGradientBrush(innerGlowPath))
+                {
+                    innerBrush.CenterColor = Color.FromArgb(24, 79, 139, 255);
+                    innerBrush.SurroundColors = new[] { Color.Transparent };
+                    g.FillEllipse(innerBrush, offset + glowInset, offset + glowInset, drawSize - glowInset * 2, drawSize - glowInset * 2);
+                }
+            }
+
+            // ---- DeepSeek 标志图标 ----
+            float iconSize = drawSize * 0.55f;
+            var emblem = DeepSeekIcon.GetEmblemImage();
+            if (emblem != null)
+            {
+                g.DrawImage(emblem,
+                    offset + (drawSize - iconSize) / 2f,
+                    offset + (drawSize - iconSize) / 2f,
+                    iconSize, iconSize);
             }
 
             // ---- 底部小蓝点（在线指示） ----
@@ -281,16 +294,33 @@ namespace WindowsFormsApp1
         {
             float target = isHovered ? 1.08f : 1.0f;
             float speed = 0.04f;
+            bool animating = false;
 
-            if (Math.Abs(hoverScale - target) < 0.005f)
+            if (Math.Abs(hoverScale - target) > 0.005f)
             {
-                hoverScale = target;
-                hoverTimer.Stop();
+                hoverScale += (target - hoverScale) * speed;
+                animating = true;
             }
             else
             {
-                hoverScale += (target - hoverScale) * speed;
+                hoverScale = target;
             }
+
+            // 点击回弹动画
+            float pressTarget = isPressed ? 0.92f : 1.0f;
+            float pressSpeed = isPressed ? 0.12f : 0.08f;
+            if (Math.Abs(pressScale - pressTarget) > 0.005f)
+            {
+                pressScale += (pressTarget - pressScale) * pressSpeed;
+                animating = true;
+            }
+            else
+            {
+                pressScale = pressTarget;
+            }
+
+            if (!animating)
+                hoverTimer.Stop();
 
             bubblePanel.Invalidate();
         }
@@ -303,6 +333,7 @@ namespace WindowsFormsApp1
                 isDragging = true;
                 isPressed = true;
                 dragStart = e.Location;
+                hoverTimer.Start();
                 bubblePanel.Invalidate();
             }
         }
@@ -326,6 +357,7 @@ namespace WindowsFormsApp1
             {
                 isDragging = false;
                 isPressed = false;
+                hoverTimer.Start();
 
                 // 几乎没移动 → 视为点击
                 if (Math.Abs(e.X - dragStart.X) <= 5 && Math.Abs(e.Y - dragStart.Y) <= 5)

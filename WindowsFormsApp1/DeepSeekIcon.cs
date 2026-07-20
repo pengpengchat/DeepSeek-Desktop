@@ -13,6 +13,8 @@ namespace WindowsFormsApp1
         private static Icon _cachedIcon = null;
         private static readonly object _lock = new object();
 
+        private static Image _cachedEmblem = null;
+
         /// <summary>
         /// 获取 DeepSeek 图标（缓存）
         /// </summary>
@@ -59,6 +61,46 @@ namespace WindowsFormsApp1
                 }
 
                 return _cachedIcon;
+            }
+        }
+
+        /// <summary>
+        /// 获取 DeepSeek 标志图片（缓存）
+        /// </summary>
+        public static Image GetEmblemImage()
+        {
+            if (_cachedEmblem != null) return _cachedEmblem;
+
+            lock (_lock)
+            {
+                if (_cachedEmblem != null) return _cachedEmblem;
+
+                try
+                {
+                    string pngPath = Path.Combine(
+                        AppDomain.CurrentDomain.BaseDirectory,
+                        "DeepSeek-Emblem.png"
+                    );
+
+                    if (File.Exists(pngPath))
+                    {
+                        _cachedEmblem = Image.FromFile(pngPath);
+                    }
+                    else
+                    {
+                        pngPath = Path.Combine(
+                            AppDomain.CurrentDomain.BaseDirectory,
+                            @"..\..\..\DeepSeek-Emblem.png"
+                        );
+                        if (File.Exists(pngPath))
+                        {
+                            _cachedEmblem = Image.FromFile(pngPath);
+                        }
+                    }
+                }
+                catch { }
+
+                return _cachedEmblem;
             }
         }
     }

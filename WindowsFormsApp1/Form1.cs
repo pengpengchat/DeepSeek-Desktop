@@ -72,6 +72,7 @@ namespace WindowsFormsApp1
             this.Size = new Size(1200, 800);
             this.MinimumSize = new Size(800, 600);
             this.StartPosition = FormStartPosition.CenterScreen;
+            this.FormBorderStyle = FormBorderStyle.None;
             this.BackColor = Color.FromArgb(30, 30, 30);
             this.ForeColor = Color.White;
             this.Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -88,14 +89,12 @@ namespace WindowsFormsApp1
             };
 
             // 标题栏图标
-            var iconLabel = new Label
+            var iconPicture = new PictureBox
             {
-                Text = "🧠",
-                Font = new Font("Segoe UI", 14F),
-                ForeColor = Color.FromArgb(79, 139, 255),
+                Image = DeepSeekIcon.GetEmblemImage(),
+                SizeMode = PictureBoxSizeMode.Zoom,
                 Location = new Point(12, 8),
                 Size = new Size(28, 28),
-                TextAlign = ContentAlignment.MiddleCenter,
                 BackColor = Color.Transparent
             };
 
@@ -104,7 +103,7 @@ namespace WindowsFormsApp1
             {
                 Text = "DeepSeek",
                 Font = new Font("Segoe UI", 11F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(200, 200, 200),
+                ForeColor = Color.FromArgb(224, 224, 224),
                 Location = new Point(44, 8),
                 Size = new Size(200, 28),
                 TextAlign = ContentAlignment.MiddleLeft,
@@ -116,7 +115,7 @@ namespace WindowsFormsApp1
             {
                 Text = "Desktop v1.0",
                 Font = new Font("Segoe UI", 8F),
-                ForeColor = Color.FromArgb(120, 120, 120),
+                ForeColor = Color.FromArgb(136, 136, 136),
                 Location = new Point(155, 13),
                 Size = new Size(80, 18),
                 TextAlign = ContentAlignment.MiddleLeft,
@@ -134,8 +133,8 @@ namespace WindowsFormsApp1
             btnMaximize.Click += (s, e) => ToggleMaximize();
 
             btnClose = CreateTitleBarButton("✕", btnSize, btnY);
-            btnClose.BackColor = Color.FromArgb(196, 43, 28);
-            btnClose.FlatAppearance.MouseOverBackColor = Color.FromArgb(220, 53, 35);
+            btnClose.BackColor = Color.FromArgb(214, 64, 64);
+            btnClose.FlatAppearance.MouseOverBackColor = Color.FromArgb(224, 88, 88);
             btnClose.Click += (s, e) => this.Hide();
 
             // 布局按钮
@@ -157,15 +156,15 @@ namespace WindowsFormsApp1
             titleLabel.MouseDown += TitleBar_MouseDown;
             titleLabel.MouseMove += TitleBar_MouseMove;
             titleLabel.MouseUp += TitleBar_MouseUp;
-            iconLabel.MouseDown += TitleBar_MouseDown;
-            iconLabel.MouseMove += TitleBar_MouseMove;
-            iconLabel.MouseUp += TitleBar_MouseUp;
+            iconPicture.MouseDown += TitleBar_MouseDown;
+            iconPicture.MouseMove += TitleBar_MouseMove;
+            iconPicture.MouseUp += TitleBar_MouseUp;
 
             // 标题栏双击最大化
             titleBar.DoubleClick += (s, e) => ToggleMaximize();
             titleLabel.DoubleClick += (s, e) => ToggleMaximize();
 
-            titleBar.Controls.Add(iconLabel);
+            titleBar.Controls.Add(iconPicture);
             titleBar.Controls.Add(titleLabel);
             titleBar.Controls.Add(versionLabel);
             titleBar.Controls.Add(btnMinimize);
@@ -771,6 +770,50 @@ namespace WindowsFormsApp1
             }
 
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        // ========== 窗口边缘调整大小（无边框模式） ==========
+        protected override void WndProc(ref Message m)
+        {
+            const int WM_NCHITTEST = 0x0084;
+            const int HTCLIENT = 1;
+            const int HTLEFT = 10;
+            const int HTRIGHT = 11;
+            const int HTTOP = 12;
+            const int HTTOPLEFT = 13;
+            const int HTTOPRIGHT = 14;
+            const int HTBOTTOM = 15;
+            const int HTBOTTOMLEFT = 16;
+            const int HTBOTTOMRIGHT = 17;
+            const int BORDER = 6;
+
+            if (m.Msg == WM_NCHITTEST)
+            {
+                base.WndProc(ref m);
+                if (m.Result == (IntPtr)HTCLIENT)
+                {
+                    int x = (short)(m.LParam.ToInt32() & 0xFFFF);
+                    int y = (short)((m.LParam.ToInt32() >> 16) & 0xFFFF);
+                    Point clientPoint = this.PointToClient(new Point(x, y));
+
+                    bool left = clientPoint.X <= BORDER;
+                    bool right = clientPoint.X >= ClientSize.Width - BORDER;
+                    bool top = clientPoint.Y <= BORDER;
+                    bool bottom = clientPoint.Y >= ClientSize.Height - BORDER;
+
+                    if (top && left)       m.Result = (IntPtr)HTTOPLEFT;
+                    else if (top && right) m.Result = (IntPtr)HTTOPRIGHT;
+                    else if (bottom && left) m.Result = (IntPtr)HTBOTTOMLEFT;
+                    else if (bottom && right) m.Result = (IntPtr)HTBOTTOMRIGHT;
+                    else if (left)          m.Result = (IntPtr)HTLEFT;
+                    else if (right)         m.Result = (IntPtr)HTRIGHT;
+                    else if (top)           m.Result = (IntPtr)HTTOP;
+                    else if (bottom)        m.Result = (IntPtr)HTBOTTOM;
+                }
+                return;
+            }
+
+            base.WndProc(ref m);
         }
 
         // ========== 右键菜单 (在标题栏) ==========
