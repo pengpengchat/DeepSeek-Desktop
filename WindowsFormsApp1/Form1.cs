@@ -1,10 +1,12 @@
-using Microsoft.Web.WebView2.Core;
+﻿using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -19,7 +21,6 @@ namespace WindowsFormsApp1
         private const string APP_NAME = "DeepSeek";
 
         // ========== 控件 ==========
-        private WebView2 webView;
         private Panel titleBar;
         private Label titleLabel;
         private Button btnMinimize;
@@ -31,6 +32,16 @@ namespace WindowsFormsApp1
         private NotifyIcon trayIcon;
         private Timer loadingTimer;
         private int loadingDotCount = 0;
+        private StatusStrip statusStrip;
+
+        // ========== 分页栏 ==========
+        private Panel tabStripPanel;
+        private Button btnAddTab;
+        private List<ChatTab> tabs = new List<ChatTab>();
+        private int activeTabIndex = -1;
+        private CoreWebView2Environment webEnv;
+        private const int TAB_WIDTH = 180;
+        private const int TAB_HEIGHT = 32;
 
         // ========== 窗口状态 ==========
         private bool isMaximized = false;
@@ -55,13 +66,25 @@ namespace WindowsFormsApp1
         private const int DWMWCP_ROUND = 2;
         private const int DWMWCP_ROUND_SMALL = 4;
 
+        // ========== 标签页数据 ==========
+        private class ChatTab
+        {
+            public string Title = "新标签页";
+            public WebView2 WebView;
+            public Panel TabButton;
+            public Label TabLabel;
+            public bool IsLoading;
+        }
+
+        private ChatTab ActiveTab => (activeTabIndex >= 0 && activeTabIndex < tabs.Count) ? tabs[activeTabIndex] : null;
+
         // ========== 构造函数 ==========
         public Form1()
         {
             InitializeComponent();
             InitializeCustomComponents();
             LoadSettings();
-            InitializeWebView();
+            _ = AddTab(DEEPSEEK_WEB_URL, true);
             ApplyDarkTitleBar();
             ApplyRoundedCorners();
         }
@@ -204,7 +227,7 @@ namespace WindowsFormsApp1
             loadingPanel.Controls.Add(loadingLabel);
 
             // ---- 状态栏 ----
-            var statusStrip = new StatusStrip
+            statusStrip = new StatusStrip
             {
                 BackColor = Color.FromArgb(25, 25, 25),
                 ForeColor = Color.FromArgb(140, 140, 140),
@@ -236,7 +259,24 @@ namespace WindowsFormsApp1
             };
             loadingTimer.Start();
 
+            // ---- 分页栏（标签页）----
+            tabStripPanel = new Panel
+            {
+                Height = 38,
+                Dock = DockStyle.Top,
+                BackColor = Color.FromArgb(20, 20, 20)
+            };
+
+            btnAddTab = CreateTitleBarButton("+", 26, 4);
+            btnAddTab.Font = new Font("Segoe UI", 13F, FontStyle.Regular);
+            btnAddTab.FlatAppearance.MouseOverBackColor = Color.FromArgb(55, 55, 55);
+            btnAddTab.Click += (s, e) => _ = AddTab(DEEPSEEK_WEB_URL, true);
+
+            tabStripPanel.Controls.Add(btnAddTab);
+            tabStripPanel.Resize += (s, e) => LayoutTabs();
+
             // ---- 添加到窗体 ----
+            this.Controls.Add(tabStripPanel);
             this.Controls.Add(titleBar);
             this.Controls.Add(loadingPanel);
             this.Controls.Add(statusStrip);
@@ -279,7 +319,7 @@ namespace WindowsFormsApp1
         }
 
         // ========== 初始化 WebView2 ==========
-        private async void InitializeWebView()
+        private async Task InitializeWebViewAsync()
         {
             try
             {
@@ -291,50 +331,21 @@ namespace WindowsFormsApp1
                     return;
                 }
 
-                // 创建用户数据目录
-                string userDataFolder = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "DeepSeekDesktop",
-                    "WebView2Data"
-                );
-                Directory.CreateDirectory(userDataFolder);
-
-                var env = await CoreWebView2Environment.CreateAsync(
-                    browserExecutableFolder: null,
-                    userDataFolder: userDataFolder
-                );
-
-                webView = new WebView2
+                if (webEnv == null)
                 {
-                    Dock = DockStyle.Fill,
-                    BackColor = Color.FromArgb(30, 30, 30),
-                    Visible = false
-                };
+                    // 创建用户数据目录
+                    string userDataFolder = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "DeepSeekDesktop",
+                        "WebView2Data"
+                    );
+                    Directory.CreateDirectory(userDataFolder);
 
-                await webView.EnsureCoreWebView2Async(env);
-
-                // WebView2 事件
-                webView.CoreWebView2.NavigationStarting += WebView_NavigationStarting;
-                webView.CoreWebView2.NavigationCompleted += WebView_NavigationCompleted;
-                webView.CoreWebView2.SourceChanged += WebView_SourceChanged;
-                webView.CoreWebView2.NewWindowRequested += WebView_NewWindowRequested;
-
-                // 禁用右键菜单
-                webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-
-                // 注入自定义 CSS 来优化桌面体验
-                webView.CoreWebView2.DOMContentLoaded += async (s, e) =>
-                {
-                    await InjectDesktopOptimizations();
-                };
-
-                // 添加到窗体，放到标题栏下面
-                this.Controls.Add(webView);
-                webView.BringToFront();
-
-                // 导航到 DeepSeek
-                webView.CoreWebView2.Navigate(DEEPSEEK_WEB_URL);
-                _webViewReady = true;
+                    webEnv = await CoreWebView2Environment.CreateAsync(
+                        browserExecutableFolder: null,
+                        userDataFolder: userDataFolder
+                    );
+                }
             }
             catch (Exception ex)
             {
@@ -342,11 +353,302 @@ namespace WindowsFormsApp1
             }
         }
 
+        // ========== 新建标签页 ==========
+        private async Task AddTab(string url, bool selectTab)
+        {
+            await InitializeWebViewAsync();
+            if (webEnv == null) return;
+
+            var tab = new ChatTab();
+
+            var web = new WebView2
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(30, 30, 30),
+                Visible = false
+            };
+            tab.WebView = web;
+
+            try
+            {
+                await web.EnsureCoreWebView2Async(webEnv);
+
+                // WebView2 事件
+                web.CoreWebView2.NavigationStarting += WebView_NavigationStarting;
+                web.CoreWebView2.NavigationCompleted += WebView_NavigationCompleted;
+                web.CoreWebView2.SourceChanged += WebView_SourceChanged;
+                web.CoreWebView2.NewWindowRequested += WebView_NewWindowRequested;
+
+                // 禁用右键菜单
+                web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+
+                // 注入自定义 CSS 来优化桌面体验
+                web.CoreWebView2.DOMContentLoaded += async (s, e) =>
+                {
+                    await InjectDesktopOptimizations(web);
+                };
+            }
+            catch (Exception ex)
+            {
+                ShowWebViewError($"加载 WebView 失败：{ex.Message}");
+                return;
+            }
+
+            // 创建标签按钮
+            CreateTabButton(tab);
+
+            // 添加到窗体
+            tabs.Add(tab);
+            this.Controls.Add(web);
+
+            if (selectTab)
+            {
+                activeTabIndex = tabs.Count - 1;
+                // 隐藏其他标签页的 WebView，只显示新标签页
+                foreach (var t in tabs)
+                {
+                    if (t != tab && t.WebView != null)
+                    {
+                        t.WebView.Visible = false;
+                    }
+                }
+                if (tab.IsLoading)
+                {
+                    ShowLoading(true);
+                }
+            }
+
+            LayoutTabs();
+            ReorderZOrder();
+            UpdateAllTabButtons();
+            _webViewReady = true;
+
+            // 导航到目标页面
+            if (!string.IsNullOrEmpty(url))
+            {
+                web.CoreWebView2.Navigate(url);
+            }
+        }
+
+        // ========== 创建标签按钮 ==========
+        private void CreateTabButton(ChatTab tab)
+        {
+            var tabBtn = new Panel
+            {
+                Width = TAB_WIDTH,
+                Height = TAB_HEIGHT,
+                Location = new Point(0, 3),
+                Cursor = Cursors.Hand,
+                BackColor = Color.Transparent
+            };
+            tabBtn.Paint += TabButton_Paint;
+            tabBtn.MouseDown += (s, e) => SwitchTabByButton(tabBtn);
+
+            var closeBtn = new Button
+            {
+                Text = "✕",
+                Font = new Font("Segoe UI", 8F),
+                FlatStyle = FlatStyle.Flat,
+                FlatAppearance = { BorderSize = 0, MouseOverBackColor = Color.FromArgb(120, 60, 60) },
+                ForeColor = Color.FromArgb(160, 160, 160),
+                Size = new Size(18, 18),
+                Location = new Point(tabBtn.Width - 22, 7),
+                Cursor = Cursors.Hand,
+                TabStop = false
+            };
+            closeBtn.Click += (s, e) => CloseTab(tabBtn);
+
+            var label = new Label
+            {
+                Text = tab.Title,
+                Font = new Font("Segoe UI", 9F),
+                ForeColor = Color.FromArgb(200, 200, 200),
+                Location = new Point(10, 0),
+                Size = new Size(tabBtn.Width - 40, tabBtn.Height),
+                TextAlign = ContentAlignment.MiddleLeft,
+                AutoEllipsis = true,
+                BackColor = Color.Transparent
+            };
+            label.MouseDown += (s, e) => SwitchTabByButton(tabBtn);
+
+            tabBtn.Controls.Add(label);
+            tabBtn.Controls.Add(closeBtn);
+
+            tab.TabButton = tabBtn;
+            tab.TabLabel = label;
+            tabStripPanel.Controls.Add(tabBtn);
+        }
+
+        private void TabButton_Paint(object sender, PaintEventArgs e)
+        {
+            var panel = (Panel)sender;
+            var tab = tabs.FirstOrDefault(t => t.TabButton == panel);
+            if (tab == null) return;
+
+            bool active = tab == ActiveTab;
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            using (var bg = new SolidBrush(active ? Color.FromArgb(38, 38, 38) : Color.FromArgb(22, 22, 22)))
+            {
+                g.FillRectangle(bg, 0, 0, panel.Width, panel.Height);
+            }
+
+            if (active)
+            {
+                using (var accent = new SolidBrush(Color.FromArgb(79, 139, 255)))
+                {
+                    g.FillRectangle(accent, 0, 0, panel.Width, 2);
+                }
+            }
+            else
+            {
+                using (var pen = new Pen(Color.FromArgb(45, 45, 45)))
+                {
+                    g.DrawLine(pen, 0, 0, 0, panel.Height);
+                }
+            }
+        }
+
+        private void SwitchTabByButton(Panel tabBtn)
+        {
+            int index = tabs.FindIndex(t => t.TabButton == tabBtn);
+            if (index >= 0)
+            {
+                SwitchTab(index);
+            }
+        }
+
+        // ========== 标签页布局 ==========
+        private void LayoutTabs()
+        {
+            int x = 4;
+            foreach (var tab in tabs)
+            {
+                if (tab.TabButton != null)
+                {
+                    tab.TabButton.Location = new Point(x, 3);
+                    x += tab.TabButton.Width + 2;
+                }
+            }
+            btnAddTab.Location = new Point(Math.Max(tabStripPanel.Width - 32, x + 6), 6);
+        }
+
+        // ========== Z 顺序（保证布局正确） ==========
+        private void ReorderZOrder()
+        {
+            int idx = 0;
+            var active = ActiveTab;
+            if (active?.WebView != null)
+            {
+                this.Controls.SetChildIndex(active.WebView, idx++);
+            }
+            if (loadingPanel.Visible)
+            {
+                // 加载面板应盖在 WebView 之上
+                this.Controls.SetChildIndex(loadingPanel, idx++);
+            }
+            this.Controls.SetChildIndex(statusStrip, idx++);
+            this.Controls.SetChildIndex(tabStripPanel, idx++);
+            this.Controls.SetChildIndex(titleBar, idx++);
+        }
+
+        // ========== 切换标签页 ==========
+        private void SwitchTab(int index)
+        {
+            if (index < 0 || index >= tabs.Count || index == activeTabIndex)
+            {
+                return;
+            }
+
+            activeTabIndex = index;
+            var active = ActiveTab;
+
+            foreach (var tab in tabs)
+            {
+                bool isActive = tab == active;
+                if (tab.WebView != null)
+                {
+                    tab.WebView.Visible = isActive;
+                }
+                if (tab.IsLoading && isActive)
+                {
+                    ShowLoading(true);
+                }
+            }
+
+            if (active != null && !active.IsLoading)
+            {
+                ShowLoading(false);
+            }
+
+            ReorderZOrder();
+            UpdateAllTabButtons();
+            UpdateWindowTitle();
+        }
+
+        // ========== 关闭标签页 ==========
+        private void CloseTab(Panel tabBtn)
+        {
+            int index = tabs.FindIndex(t => t.TabButton == tabBtn);
+            if (index < 0) return;
+
+            // 至少保留一个标签页
+            if (tabs.Count <= 1)
+            {
+                return;
+            }
+
+            var tab = tabs[index];
+            int newActive = activeTabIndex;
+
+            if (index < activeTabIndex)
+            {
+                newActive--;
+            }
+            else if (index == activeTabIndex)
+            {
+                newActive = Math.Min(index, tabs.Count - 2);
+            }
+
+            tabs.RemoveAt(index);
+            tabStripPanel.Controls.Remove(tab.TabButton);
+            tab.TabButton.Dispose();
+            this.Controls.Remove(tab.WebView);
+            tab.WebView.Dispose();
+
+            activeTabIndex = newActive;
+            var active = ActiveTab;
+            if (active?.WebView != null)
+            {
+                active.WebView.Visible = true;
+            }
+
+            LayoutTabs();
+            ReorderZOrder();
+            UpdateAllTabButtons();
+            UpdateWindowTitle();
+        }
+
+        // ========== 更新所有标签按钮样式 ==========
+        private void UpdateAllTabButtons()
+        {
+            foreach (var tab in tabs)
+            {
+                if (tab.TabButton != null)
+                {
+                    tab.TabButton.Invalidate();
+                }
+            }
+        }
+
         // ========== 注入桌面端优化 CSS ==========
-        private async Task InjectDesktopOptimizations()
+        private async Task InjectDesktopOptimizations(WebView2 targetWebView)
         {
             try
             {
+                if (targetWebView?.CoreWebView2 == null) return;
+
                 string script = @"
                     // 桌面端优化
                     const style = document.createElement('style');
@@ -370,52 +672,90 @@ namespace WindowsFormsApp1
                     // 设置窗口标题
                     document.title = 'DeepSeek - Desktop';
                 ";
-                await webView.CoreWebView2.ExecuteScriptAsync(script);
+                await targetWebView.CoreWebView2.ExecuteScriptAsync(script);
             }
             catch { }
         }
 
         // ========== WebView 事件 ==========
+        private ChatTab FindTabByCoreWebView2(CoreWebView2 core)
+        {
+            if (core == null) return null;
+            return tabs.FirstOrDefault(t => t.WebView != null && t.WebView.CoreWebView2 == core);
+        }
+
         private void WebView_NavigationStarting(object sender, CoreWebView2NavigationStartingEventArgs e)
         {
-            ShowLoading(true);
+            var tab = FindTabByCoreWebView2(sender as CoreWebView2);
+            if (tab == null) return;
+            tab.IsLoading = true;
+            if (tab == ActiveTab)
+            {
+                ShowLoading(true);
+            }
         }
 
         private void WebView_NavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
         {
-            ShowLoading(false);
+            var tab = FindTabByCoreWebView2(sender as CoreWebView2);
+            if (tab == null) return;
+            tab.IsLoading = false;
+            if (tab == ActiveTab)
+            {
+                ShowLoading(false);
+            }
             if (e.IsSuccess)
             {
-                UpdateTitleWithPageInfo();
+                UpdateTitleForTab(tab);
             }
         }
 
         private void WebView_SourceChanged(object sender, CoreWebView2SourceChangedEventArgs e)
         {
-            UpdateTitleWithPageInfo();
+            var tab = FindTabByCoreWebView2(sender as CoreWebView2);
+            if (tab != null)
+            {
+                UpdateTitleForTab(tab);
+            }
         }
 
         private void WebView_NewWindowRequested(object sender, CoreWebView2NewWindowRequestedEventArgs e)
         {
-            // 在 WebView 内部打开新窗口
-            e.Handled = true;
-            webView.CoreWebView2.Navigate(e.Uri);
+            // 新窗口请求 → 打开新标签页
+            e.Handled = true; _ = AddTab(e.Uri, true);
         }
 
-        private void UpdateTitleWithPageInfo()
+        private void UpdateTitleForTab(ChatTab tab)
         {
             try
             {
-                if (webView?.CoreWebView2 != null)
+                if (tab?.WebView?.CoreWebView2 == null) return;
+
+                string pageTitle = tab.WebView.CoreWebView2.DocumentTitle;
+                if (!string.IsNullOrEmpty(pageTitle))
                 {
-                    string pageTitle = webView.CoreWebView2.DocumentTitle;
-                    if (!string.IsNullOrEmpty(pageTitle) && pageTitle.Contains("DeepSeek"))
+                    tab.Title = pageTitle;
+                    if (tab.TabLabel != null)
                     {
-                        this.Text = pageTitle;
+                        tab.TabLabel.Text = pageTitle.Length > 18 ? pageTitle.Substring(0, 18) + "…" : pageTitle;
                     }
+                }
+
+                if (tab == ActiveTab)
+                {
+                    UpdateWindowTitle();
                 }
             }
             catch { }
+        }
+
+        private void UpdateWindowTitle()
+        {
+            var active = ActiveTab;
+            if (active != null && !string.IsNullOrEmpty(active.Title))
+            {
+                this.Text = active.Title;
+            }
         }
 
         // ========== 加载指示器 ==========
@@ -432,15 +772,19 @@ namespace WindowsFormsApp1
             {
                 loadingTimer.Start();
                 loadingPanel.Visible = true;
+                CenterLoadingPanel();
                 loadingPanel.BringToFront();
             }
             else
             {
                 loadingTimer.Stop();
                 loadingPanel.Visible = false;
-                if (webView != null)
+                var active = ActiveTab;
+                if (active?.WebView != null)
                 {
-                    webView.Visible = true;
+                    active.WebView.Visible = true;
+                    active.WebView.BringToFront();
+                    ReorderZOrder();
                 }
             }
         }
@@ -507,8 +851,7 @@ namespace WindowsFormsApp1
                 loadingPanel.Controls.Clear();
                 loadingPanel.Controls.Add(loadingSpinner);
                 loadingPanel.Controls.Add(loadingLabel);
-                loadingLabel.Text = "正在加载 DeepSeek...";
-                InitializeWebView();
+                loadingLabel.Text = "正在加载 DeepSeek..."; _ = AddTab(DEEPSEEK_WEB_URL, true);
             };
             loadingPanel.Controls.Add(retryBtn);
         }
@@ -522,10 +865,10 @@ namespace WindowsFormsApp1
         {
             // WebView 初始化已在构造函数中启动
             // 如果还没完成，等它完成
-            if (!_webViewReady && webView == null)
+            if (!_webViewReady && tabs.Count == 0)
             {
                 // 重新尝试初始化
-                InitializeWebView();
+                _ = AddTab(DEEPSEEK_WEB_URL, true);
             }
         }
 
@@ -684,11 +1027,20 @@ namespace WindowsFormsApp1
         // ========== 窗体事件 ==========
         private void Form1_Resize(object sender, EventArgs e)
         {
-            if (loadingPanel != null && loadingPanel.Visible)
-            {
-                loadingPanel.Left = (this.ClientSize.Width - loadingPanel.Width) / 2;
-                loadingPanel.Top = (this.ClientSize.Height - loadingPanel.Height) / 2 + titleBar.Height / 2;
-            }
+            CenterLoadingPanel();
+        }
+
+        // ========== 加载面板居中（在标签页栏下方的内容区） ==========
+        private void CenterLoadingPanel()
+        {
+            if (loadingPanel == null) return;
+
+            int top = titleBar.Height + (tabStripPanel?.Height ?? 0);
+            int bottom = statusStrip?.Height ?? 0;
+            int areaHeight = Math.Max(0, this.ClientSize.Height - top - bottom);
+
+            loadingPanel.Left = Math.Max(0, (this.ClientSize.Width - loadingPanel.Width) / 2);
+            loadingPanel.Top = top + Math.Max(0, (areaHeight - loadingPanel.Height) / 2);
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -711,11 +1063,14 @@ namespace WindowsFormsApp1
                 trayIcon = null;
             }
 
-            if (webView != null)
+            foreach (var tab in tabs)
             {
-                webView.Dispose();
-                webView = null;
+                if (tab.WebView != null)
+                {
+                    tab.WebView.Dispose();
+                }
             }
+            tabs.Clear();
 
             base.OnFormClosing(e);
         }
@@ -733,14 +1088,43 @@ namespace WindowsFormsApp1
             {
                 case Keys.F5:
                 case Keys.Control | Keys.R:
-                    if (webView?.CoreWebView2 != null)
+                    if (ActiveTab?.WebView?.CoreWebView2 != null)
                     {
-                        webView.CoreWebView2.Navigate(DEEPSEEK_WEB_URL);
+                        ActiveTab.WebView.CoreWebView2.Navigate(DEEPSEEK_WEB_URL);
                     }
                     return true;
 
+                case Keys.Control | Keys.T:
+                    // 新建标签页
+                    _ = AddTab(DEEPSEEK_WEB_URL, true);
+                    return true;
+
                 case Keys.Control | Keys.W:
-                    this.Hide();
+                    // 有多个标签页时关闭当前页，否则隐藏窗口
+                    if (tabs.Count > 1)
+                    {
+                        CloseTab(ActiveTab?.TabButton);
+                    }
+                    else
+                    {
+                        this.Hide();
+                    }
+                    return true;
+
+                case Keys.Control | Keys.Tab:
+                    // 切换到下一个标签页
+                    if (tabs.Count > 1)
+                    {
+                        SwitchTab((activeTabIndex + 1) % tabs.Count);
+                    }
+                    return true;
+
+                case Keys.Control | Keys.Shift | Keys.Tab:
+                    // 切换到上一个标签页
+                    if (tabs.Count > 1)
+                    {
+                        SwitchTab((activeTabIndex - 1 + tabs.Count) % tabs.Count);
+                    }
                     return true;
 
                 case Keys.Control | Keys.Q:
@@ -762,9 +1146,25 @@ namespace WindowsFormsApp1
 
                 case Keys.Control | Keys.F:
                     // 打开开发者工具
-                    if (webView?.CoreWebView2 != null)
+                    if (ActiveTab?.WebView?.CoreWebView2 != null)
                     {
-                        webView.CoreWebView2.OpenDevToolsWindow();
+                        ActiveTab.WebView.CoreWebView2.OpenDevToolsWindow();
+                    }
+                    return true;
+
+                case Keys.Alt | Keys.Left:
+                    // 后退
+                    if (ActiveTab?.WebView?.CoreWebView2 != null && ActiveTab.WebView.CoreWebView2.CanGoBack)
+                    {
+                        ActiveTab.WebView.CoreWebView2.GoBack();
+                    }
+                    return true;
+
+                case Keys.Alt | Keys.Right:
+                    // 前进
+                    if (ActiveTab?.WebView?.CoreWebView2 != null && ActiveTab.WebView.CoreWebView2.CanGoForward)
+                    {
+                        ActiveTab.WebView.CoreWebView2.GoForward();
                     }
                     return true;
             }
@@ -828,15 +1228,15 @@ namespace WindowsFormsApp1
                 var refreshItem = new ToolStripMenuItem("刷新 (F5)");
                 refreshItem.Click += (s, args) =>
                 {
-                    if (webView?.CoreWebView2 != null)
-                        webView.CoreWebView2.Navigate(DEEPSEEK_WEB_URL);
+                    if (ActiveTab?.WebView?.CoreWebView2 != null)
+                        ActiveTab.WebView.CoreWebView2.Navigate(DEEPSEEK_WEB_URL);
                 };
 
                 var devToolsItem = new ToolStripMenuItem("开发者工具 (Ctrl+F)");
                 devToolsItem.Click += (s, args) =>
                 {
-                    if (webView?.CoreWebView2 != null)
-                        webView.CoreWebView2.OpenDevToolsWindow();
+                    if (ActiveTab?.WebView?.CoreWebView2 != null)
+                        ActiveTab.WebView.CoreWebView2.OpenDevToolsWindow();
                 };
 
                 var separator1 = new ToolStripMenuItem("-");
@@ -876,8 +1276,11 @@ namespace WindowsFormsApp1
                 "为 Windows 桌面优化的原生体验\n\n" +
                 "快捷键：\n" +
                 "  Alt+Space   - 全局呼出/隐藏\n" +
+                "  Ctrl+T      - 新建标签页\n" +
+                "  Ctrl+Tab    - 切换标签页\n" +
+                "  Ctrl+W      - 关闭当前标签页/窗口\n" +
                 "  F5 / Ctrl+R - 刷新页面\n" +
-                "  Ctrl+W      - 关闭窗口\n" +
+                "  Alt+←/→    - 后退/前进\n" +
                 "  Ctrl+Q      - 退出应用\n" +
                 "  Ctrl+D      - 切换最大化\n" +
                 "  Ctrl+F      - 开发者工具\n\n" +
