@@ -1,0 +1,12 @@
+{
+  "name": "DeepSeek Desktop",
+  "repo": "OWNER/DeepSeek-Desktop",
+  "version": "1.1.0",
+  "assetPattern": "DeepSeekDesktop-{version}-win.zip",
+  "manifestAsset": "release-manifest.json",
+  "installDir": "%LOCALAPPDATA%\\Programs\\DeepSeekDesktop",
+  "exe": "DeepSeekDesktop.exe",
+  "webview2Bootstrapper": "https://go.microsoft.com/fwlink/p/?LinkId=2124703",
+  "releaseUrl": "https://github.com/OWNER/DeepSeek-Desktop/releases/latest",
+  "notes": "After pushing to GitHub, replace OWNER/DeepSeek-Desktop with your actual repository path. Release workflows inject the real repository into release-manifest.json automatically."
+}

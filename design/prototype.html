@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepSeek Desktop · 全新界面设计原型</title>
+<style>
+/* ============================================================
+   1. DESIGN TOKENS
+   ============================================================ */
+:root {
+  --font-sans: "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* Radius — 圆润亲和是这套界面的性格 */
+  --r-xs: 8px; --r-sm: 12px; --r-md: 16px; --r-lg: 20px; --r-xl: 24px; --r-2xl: 28px; --r-full: 999px;
+
+  /* Spacing — 4px 基准 */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px;
+
+  /* Motion */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --dur-fast: 150ms; --dur-med: 240ms; --dur-slow: 420ms;
+
+  /* Official DeepSeek emblem — 裁切净版单色鲸鱼（alpha = 墨迹覆盖度），用 mask 着色以适配主题 */
+  --logo-mask: url("data:image/png;base64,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");
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #FAF8F3;
+  --bg-sidebar: #F3EFE7;
+  --bg-surface: #FFFFFF;
+  --bg-input: #FFFFFF;
+  --bg-chip: #F6F2EA;
+  --bg-hover: #E9E4D9;
+  --bg-active: #FFFFFF;
+  --bg-code: #F5F2EB;
+  --bg-callout: #FFF3E9;
+  --bg-user-bubble: linear-gradient(135deg, #5E79FF 0%, #4D6BFE 55%, #4460F2 100%);
+
+  --text-primary: #2A2927;
+  --text-secondary: #6B6760;
+  --text-tertiary: #7E786E;
+  --text-inverse: #FFFFFF;
+
+  --border-subtle: #E8E3D8;
+  --border-strong: #D8D2C5;
+
+  --logo-ink: #576BB2;
+
+  --brand: #4D6BFE;
+  --brand-hover: #3D5AF0;
+  --brand-soft: #EBEFFF;
+  --brand-soft-text: #3F5AE0;
+  --brand-ring: rgba(77, 107, 254, .55);
+  --brand-ring-soft: rgba(77, 107, 254, .13);
+
+  --peach: #FF9B66;
+  --peach-soft: #FFEFE4;
+  --peach-text: #B85A1C;
+  --mint-soft: #E4F6EF;
+  --mint-text: #1C8160;
+  --butter-soft: #FFF5D8;
+  --butter-text: #8F6400;
+  --lilac-soft: #F0EBFF;
+  --lilac-text: #6446BE;
+  --danger: #E35D5D;
+
+  --code-inline: #3B55DE;
+  --code-kw: #7A5AF8;
+  --code-fn: #2E77C9;
+  --code-str: #B85A1C;
+  --code-com: #8E887D;
+  --code-num: #1C8160;
+
+  --shadow-xs: 0 1px 2px rgba(42, 41, 39, .05);
+  --shadow-sm: 0 2px 8px rgba(42, 41, 39, .06), 0 1px 2px rgba(42, 41, 39, .04);
+  --shadow-md: 0 8px 24px rgba(42, 41, 39, .08), 0 2px 6px rgba(42, 41, 39, .04);
+  --shadow-lg: 0 20px 48px rgba(42, 41, 39, .14), 0 4px 12px rgba(42, 41, 39, .06);
+  --shadow-brand: 0 6px 18px rgba(77, 107, 254, .30);
+  --sidebar-active-shadow: 0 1px 3px rgba(42, 41, 39, .07);
+  --canvas-glow: rgba(255, 171, 120, .13);
+  --scrollbar: rgba(42, 41, 39, .16);
+  --selection: rgba(77, 107, 254, .18);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #17181C;
+  --bg-sidebar: #1B1D22;
+  --bg-surface: #212329;
+  --bg-input: #25272D;
+  --bg-chip: #2A2D34;
+  --bg-hover: #2B2E35;
+  --bg-active: #2F323A;
+  --bg-code: #15171B;
+  --bg-callout: #2F2620;
+  --bg-user-bubble: linear-gradient(135deg, #647EFF 0%, #5A73F5 55%, #4D68E8 100%);
+
+  --text-primary: #F1EFEA;
+  --text-secondary: #A9A69E;
+  --text-tertiary: #908D85;
+  --text-inverse: #FFFFFF;
+
+  --border-subtle: #2D3037;
+  --border-strong: #3C4049;
+
+  --logo-ink: #8496F0;
+
+  --brand: #6D86FF;
+  --brand-hover: #8299FF;
+  --brand-soft: #232B4D;
+  --brand-soft-text: #A3B4FF;
+  --brand-ring: rgba(109, 134, 255, .60);
+  --brand-ring-soft: rgba(109, 134, 255, .16);
+
+  --peach: #FFA979;
+  --peach-soft: #34271F;
+  --peach-text: #FFBE99;
+  --mint-soft: #1E3029;
+  --mint-text: #82DEBB;
+  --butter-soft: #302B1B;
+  --butter-text: #F2CC72;
+  --lilac-soft: #2B2542;
+  --lilac-text: #BFAEFF;
+  --danger: #F07878;
+
+  --code-inline: #A9B9FF;
+  --code-kw: #B79CFF;
+  --code-fn: #7FB8FF;
+  --code-str: #FFB37B;
+  --code-com: #7C7A73;
+  --code-num: #82DEBB;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .30);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, .32);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, .42);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .58);
+  --shadow-brand: 0 6px 20px rgba(77, 107, 254, .40);
+  --sidebar-active-shadow: 0 1px 3px rgba(0, 0, 0, .40);
+  --canvas-glow: rgba(109, 134, 255, .07);
+  --scrollbar: rgba(255, 255, 255, .16);
+  --selection: rgba(109, 134, 255, .35);
+}
+
+/* ============================================================
+   2. BASE
+   ============================================================ */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+button, input, textarea { font-family: inherit; font-size: inherit; }
+button { color: inherit; }
+::selection { background: var(--selection); }
+[hidden] { display: none !important; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+
+:where(button, [role="button"], input, textarea):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+textarea:focus-visible, input:focus-visible { outline: none; }
+
+.ico { width: 18px; height: 18px; flex-shrink: 0; display: block; }
+.logo-mark {
+  display: inline-block; flex-shrink: 0;
+  background-color: var(--logo-ink);
+  -webkit-mask: var(--logo-mask) center / contain no-repeat;
+          mask: var(--logo-mask) center / contain no-repeat;
+}
+
+/* ============================================================
+   3. LAYOUT
+   ============================================================ */
+.app { display: flex; height: 100vh; height: 100dvh; width: 100%; overflow: hidden; background: var(--bg-canvas); }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  width: 272px;
+  flex: 0 0 auto;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-subtle);
+  overflow: hidden;
+  transition: width var(--dur-med) var(--ease), border-color var(--dur-med);
+}
+.sidebar-inner {
+  width: 272px; height: 100%;
+  display: flex; flex-direction: column;
+  padding: 0 12px 12px;
+}
+.app.collapsed .sidebar { width: 0; border-right-color: transparent; }
+
+.sidebar-head {
+  height: 62px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4px 0 8px;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 17.5px; font-weight: 700; letter-spacing: -.02em; color: var(--text-primary); user-select: none; }
+.brand-logo { width: 34px; height: 34px; flex-shrink: 0; filter: drop-shadow(0 4px 8px rgba(77, 107, 254, .22)); }
+
+.new-chat {
+  height: 46px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: none; border-radius: var(--r-full);
+  background: linear-gradient(135deg, #617BFF 0%, #4D6BFE 55%, #4460F2 100%);
+  color: #fff; font-size: 14.5px; font-weight: 600; letter-spacing: .01em;
+  cursor: pointer; box-shadow: var(--shadow-brand);
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), filter var(--dur-fast);
+}
+.new-chat .ico { width: 17px; height: 17px; stroke-width: 2.2; }
+.new-chat:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(77, 107, 254, .38); filter: brightness(1.04); }
+.new-chat:active { transform: translateY(0) scale(.98); }
+
+.search {
+  display: flex; align-items: center; gap: 8px;
+  height: 38px; margin-top: 12px; padding: 0 13px;
+  border-radius: var(--r-full);
+  background: var(--bg-chip);
+  border: 1px solid transparent;
+  color: var(--text-tertiary);
+  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+}
+.search:focus-within { border-color: var(--brand-ring); background: var(--bg-surface); color: var(--text-secondary); }
+.search .ico { width: 16px; height: 16px; }
+.search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 13px; color: var(--text-primary); }
+.search input::placeholder { color: var(--text-tertiary); }
+
+.conv-list { flex: 1; overflow-y: auto; margin: 8px -4px 6px; padding: 0 4px; }
+.conv-group-title { padding: 12px 8px 5px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; color: var(--text-tertiary); user-select: none; }
+.conv-group:first-child .conv-group-title { padding-top: 6px; }
+.conv {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; padding: 6px 8px; margin-bottom: 2px;
+  border-radius: 14px; border: none; background: transparent;
+  color: var(--text-secondary); font-size: 13.5px; font-weight: 500; text-align: left;
+  cursor: pointer; user-select: none;
+  transition: background var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.conv:hover { background: var(--bg-hover); color: var(--text-primary); }
+.conv.active { background: var(--bg-surface); color: var(--text-primary); font-weight: 600; box-shadow: var(--sidebar-active-shadow); }
+.conv-emoji {
+  width: 28px; height: 28px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 10px; font-size: 14px; line-height: 1;
+  background: var(--tint, var(--brand-soft));
+}
+.conv-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-more { width: 26px; height: 26px; border-radius: 9px; opacity: 0; margin-left: auto; margin-right: -4px; }
+.conv-more .ico { width: 16px; height: 16px; }
+.conv:hover .conv-more, .conv:focus-within .conv-more { opacity: 1; }
+.conv-empty { padding: 22px 8px; text-align: center; font-size: 12.5px; color: var(--text-tertiary); }
+
+.sidebar-foot { flex-shrink: 0; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+.user-card {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 7px 8px; border: none; border-radius: 16px; background: transparent;
+  cursor: pointer; text-align: left;
+  transition: background var(--dur-fast);
+}
+.user-card:hover { background: var(--bg-hover); }
+.avatar {
+  width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, #FFB98C 0%, #FF9166 100%);
+  color: #fff; font-size: 14px; font-weight: 600;
+  box-shadow: 0 3px 10px rgba(255, 145, 102, .32);
+}
+.user-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.user-meta strong { font-size: 13.5px; font-weight: 600; color: var(--text-primary); line-height: 1.3; }
+.user-meta small { font-size: 11.5px; color: var(--text-tertiary); line-height: 1.3; }
+.user-card > .ico { color: var(--text-tertiary); width: 17px; height: 17px; }
+
+/* ---------- Main ---------- */
+.main {
+  flex: 1; min-width: 0; height: 100%;
+  display: flex; flex-direction: column;
+  position: relative;
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(1100px 460px at 72% -12%, var(--canvas-glow), transparent 62%);
+}
+
+.topbar {
+  height: 62px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 14px 0 20px;
+}
+.topbar-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.topbar-title {
+  font-size: 15px; font-weight: 600; letter-spacing: -.01em;
+  padding: 6px 10px; border-radius: 10px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: default;
+}
+.topbar-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.topbar-sep { width: 1px; height: 18px; background: var(--border-subtle); margin: 0 6px; }
+
+.expand-btn { display: none; }
+.app.collapsed .expand-btn { display: inline-grid; }
+
+.icon-btn {
+  display: inline-grid; place-items: center;
+  width: 34px; height: 34px; flex-shrink: 0;
+  border: none; border-radius: 11px; background: transparent;
+  color: var(--text-secondary); cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+}
+.icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.icon-btn:active { transform: scale(.93); }
+.icon-btn.active { color: var(--brand); background: var(--brand-soft); }
+.topbar .icon-btn { width: 36px; height: 36px; border-radius: 12px; }
+
+/* ---------- Model selector ---------- */
+.model-wrap { position: relative; }
+.model-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 10px 0 12px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+  font-size: 13.5px; font-weight: 600; color: var(--text-primary);
+  cursor: pointer; white-space: nowrap;
+  transition: border-color var(--dur-fast), background var(--dur-fast), box-shadow var(--dur-fast);
+}
+.model-btn:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+.model-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.model-btn .chev { width: 14px; height: 14px; color: var(--text-tertiary); transition: transform var(--dur-med) var(--ease); }
+.model-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+
+.model-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 60;
+  width: 320px; padding: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  box-shadow: var(--shadow-lg);
+  transform-origin: top right;
+  animation: pop .2s var(--ease) both;
+}
+.menu-label { padding: 8px 12px 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; color: var(--text-tertiary); }
+.model-option {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  padding: 10px 10px; border: none; border-radius: 15px; background: transparent;
+  text-align: left; cursor: pointer;
+  transition: background var(--dur-fast);
+}
+.model-option:hover { background: var(--bg-hover); }
+.model-option.selected { background: var(--brand-soft); }
+.mo-icon {
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px;
+  display: grid; place-items: center; font-size: 16px;
+  background: var(--tint, var(--brand-soft));
+}
+.mo-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mo-name { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.mo-badge {
+  font-style: normal; font-size: 10.5px; font-weight: 600; line-height: 1;
+  padding: 3px 6px; border-radius: 999px;
+  background: var(--butter-soft); color: var(--butter-text);
+}
+.model-option[data-model="r1"] .mo-badge { background: var(--lilac-soft); color: var(--lilac-text); }
+.mo-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
+.mo-check { width: 17px; height: 17px; color: var(--brand); opacity: 0; flex-shrink: 0; }
+.model-option.selected .mo-check { opacity: 1; }
+
+/* ---------- Window controls ---------- */
+.win-controls { display: flex; gap: 2px; margin-left: 2px; }
+.win-btn {
+  width: 32px; height: 32px; border-radius: 10px; border: none; background: transparent;
+  display: grid; place-items: center; color: var(--text-secondary); cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.win-btn .ico { width: 15px; height: 15px; }
+.win-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.win-btn.close:hover { background: #E35D5D; color: #fff; }
+
+/* ============================================================
+   4. CHAT
+   ============================================================ */
+.chat-scroll {
+  flex: 1; min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 28px 18px;
+}
+.chat-inner {
+  max-width: 780px; min-height: 100%; margin: 0 auto;
+  display: flex; flex-direction: column;
+}
+
+.msg { display: flex; }
+.msg--user { justify-content: flex-end; margin: 18px 0 8px; }
+.msg--user .msg-body { max-width: 80%; }
+.user-bubble {
+  background: var(--bg-user-bubble);
+  color: #fff;
+  padding: 11px 18px;
+  border-radius: 22px 22px 7px 22px;
+  font-size: 15px; line-height: 1.7; letter-spacing: .005em;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  box-shadow: 0 6px 16px rgba(77, 107, 254, .22);
+}
+
+.msg--ai { gap: 12px; align-items: flex-start; margin: 16px 0 26px; }
+.ai-avatar {
+  width: 34px; height: 34px; flex-shrink: 0; margin-top: 2px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--brand-soft);
+}
+.ai-avatar .logo-mark { width: 24px; height: 24px; }
+.msg--ai .msg-body { flex: 1; min-width: 0; }
+.msg-meta { display: flex; align-items: center; gap: 8px; height: 20px; margin: 0 2px 8px; }
+.msg-name { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.msg-model {
+  font-size: 10.5px; font-weight: 600; line-height: 1;
+  padding: 3px 7px; border-radius: 999px;
+  background: var(--brand-soft); color: var(--brand-soft-text);
+}
+.msg-time { font-size: 11.5px; color: var(--text-tertiary); }
+
+.ai-bubble {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px 22px 22px 22px;
+  padding: 16px 20px;
+  box-shadow: var(--shadow-xs);
+  font-size: 15px; line-height: 1.75;
+  color: var(--text-primary);
+}
+.ai-bubble p { margin: 0 0 12px; }
+.ai-bubble p:last-child { margin-bottom: 0; }
+.ai-bubble strong { font-weight: 600; }
+
+.ai-bubble ol { list-style: none; margin: 0 0 12px; padding: 0; counter-reset: item; display: flex; flex-direction: column; gap: 12px; }
+.ai-bubble ol > li { counter-increment: item; position: relative; padding-left: 36px; }
+.ai-bubble ol > li::before {
+  content: counter(item);
+  position: absolute; left: 0; top: 2.5px;
+  width: 24px; height: 24px; border-radius: 9px;
+  background: var(--brand-soft); color: var(--brand-soft-text);
+  font-size: 12.5px; font-weight: 700; line-height: 24px; text-align: center;
+}
+.ai-bubble ul { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ai-bubble ul > li { position: relative; padding-left: 22px; }
+.ai-bubble ul > li::before {
+  content: ""; position: absolute; left: 4px; top: 10.5px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--peach);
+}
+.li-sub { display: block; margin-top: 2px; font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
+
+.ai-bubble code { font-family: var(--font-mono); }
+.ai-bubble :not(pre) > code {
+  font-size: 13px; font-weight: 500;
+  background: var(--bg-code); color: var(--code-inline);
+  padding: 1.5px 7px; border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.callout {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--bg-callout); color: var(--peach-text);
+  border-radius: 16px; padding: 12px 14px;
+  font-size: 14px; line-height: 1.65;
+  margin: 4px 0 12px;
+}
+.callout:last-child { margin-bottom: 0; }
+.callout-ico { font-size: 15px; line-height: 1.55; flex-shrink: 0; }
+.callout strong { color: inherit; }
+
+.table-wrap { margin: 4px 0 14px; border: 1px solid var(--border-subtle); border-radius: 16px; overflow: auto; }
+.ai-bubble table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.6; }
+.ai-bubble th {
+  text-align: left; padding: 10px 14px;
+  background: var(--bg-code); color: var(--text-secondary);
+  font-weight: 600; font-size: 12.5px; letter-spacing: .02em; white-space: nowrap;
+}
+.ai-bubble td { padding: 10px 14px; border-top: 1px solid var(--border-subtle); vertical-align: top; }
+.ai-bubble td:first-child { font-weight: 600; white-space: nowrap; }
+
+.code-block {
+  margin: 12px 0 14px;
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-code);
+}
+.code-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 8px 7px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.code-lang { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-tertiary); }
+.code-copy {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 27px; padding: 0 10px;
+  border: none; border-radius: 999px; background: transparent;
+  color: var(--text-secondary); font-size: 12px; font-weight: 500; cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.code-copy .ico { width: 13px; height: 13px; }
+.code-copy:hover { background: var(--bg-hover); color: var(--text-primary); }
+.code-block pre { margin: 0; padding: 14px 16px 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.78; color: var(--text-primary); }
+.tok-k { color: var(--code-kw); }
+.tok-fn { color: var(--code-fn); }
+.tok-s { color: var(--code-str); }
+.tok-c { color: var(--code-com); }
+.tok-n { color: var(--code-num); }
+
+/* ---------- Thinking panel ---------- */
+.think-panel {
+  margin: 0 0 14px;
+  border-radius: 14px;
+  background: var(--bg-code);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+.think-head {
+  width: 100%; display: flex; align-items: center; gap: 7px;
+  padding: 9px 12px; border: none; background: transparent;
+  font-size: 13px; font-weight: 500; color: var(--text-secondary);
+  text-align: left; cursor: pointer;
+  transition: color var(--dur-fast);
+}
+.think-head:hover { color: var(--text-primary); }
+.think-head .ico { width: 15px; height: 15px; color: var(--brand); }
+.think-head .chev { margin-left: auto; color: var(--text-tertiary); transition: transform var(--dur-med) var(--ease); }
+.think-panel.open .think-head .chev { transform: rotate(180deg); }
+.think-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-med) var(--ease); }
+.think-panel.open .think-body { grid-template-rows: 1fr; }
+.think-body > div { overflow: hidden; }
+.think-body p { margin: 0; padding: 0 14px 12px; font-size: 13.5px; line-height: 1.7; color: var(--text-secondary); }
+
+/* ---------- Typing ---------- */
+.ai-bubble.typing { display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
+.typing-dots { display: flex; gap: 5px; }
+.typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); animation: dot 1.1s infinite ease-in-out; }
+.typing-dots span:nth-child(1) { animation-delay: 0s; }
+.typing-dots span:nth-child(2) { animation-delay: .16s; }
+.typing-dots span:nth-child(3) { animation-delay: .32s; }
+@keyframes dot { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-4px); opacity: 1; } }
+.typing-text { font-size: 13px; color: var(--text-tertiary); }
+
+/* ---------- Message actions ---------- */
+.msg-actions { display: flex; gap: 2px; margin: 6px 0 0 -6px; }
+.msg-actions .icon-btn { width: 32px; height: 32px; border-radius: 10px; color: var(--text-tertiary); }
+.msg-actions .icon-btn .ico { width: 16px; height: 16px; }
+
+/* ============================================================
+   5. EMPTY STATE
+   ============================================================ */
+.empty {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 10px 0 26px;
+  max-width: 740px; width: 100%; margin: 0 auto;
+  animation: fadeIn .4s var(--ease) both;
+}
+.empty-art { position: relative; width: 212px; height: 180px; margin-bottom: 2px; animation: float 6s ease-in-out infinite; }
+.empty-deco { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.empty-mark { position: absolute; left: 50%; top: 51%; width: 132px; height: 132px; transform: translate(-50%, -50%); }
+.empty h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 6px 0 8px; }
+.wave { display: inline-block; transform-origin: 70% 70%; animation: wave 2.6s ease-in-out infinite; }
+.empty .sub { font-size: 15px; color: var(--text-secondary); margin: 0 0 28px; line-height: 1.6; }
+
+.suggest-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; }
+.suggest-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: var(--shadow-xs);
+  cursor: pointer; text-align: left;
+  transition: transform var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease), border-color var(--dur-fast);
+}
+.suggest-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--brand-ring); }
+.suggest-card:active { transform: translateY(0) scale(.99); }
+.suggest-icon {
+  width: 40px; height: 40px; flex-shrink: 0;
+  border-radius: 14px;
+  display: grid; place-items: center;
+  background: var(--tint, var(--brand-soft));
+  color: var(--tint-ink, var(--brand-soft-text));
+}
+.suggest-icon .ico { width: 19px; height: 19px; }
+.suggest-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.suggest-body strong { font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
+.suggest-body small { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suggest-arrow { width: 17px; height: 17px; color: var(--text-tertiary); opacity: 0; transform: translate(-4px, 4px); transition: all var(--dur-med) var(--ease); }
+.suggest-card:hover .suggest-arrow { opacity: 1; transform: none; color: var(--brand); }
+
+/* ============================================================
+   6. COMPOSER
+   ============================================================ */
+.composer-area { flex-shrink: 0; padding: 6px 28px 14px; }
+.composer {
+  max-width: 780px; margin: 0 auto;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 26px;
+  padding: 13px 13px 11px 18px;
+  box-shadow: var(--shadow-md);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-med) var(--ease);
+}
+.composer:focus-within { border-color: var(--brand-ring); box-shadow: var(--shadow-md), 0 0 0 4px var(--brand-ring-soft); }
+.composer textarea {
+  display: block; width: 100%;
+  min-height: 27px; max-height: 168px;
+  padding: 1px 4px 9px 0; margin: 0;
+  border: none; outline: none; resize: none;
+  background: transparent;
+  font-size: 15.5px; line-height: 1.66; color: var(--text-primary);
+  overflow-y: auto;
+}
+.composer textarea::placeholder { color: var(--text-tertiary); }
+.composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.composer-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.tool-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-chip); color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease);
+}
+.tool-icon:hover { color: var(--text-primary); border-color: var(--border-strong); transform: translateY(-1px); }
+.tool-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-chip); color: var(--text-secondary);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  transition: all var(--dur-fast) var(--ease);
+}
+.tool-btn .ico { width: 15px; height: 15px; }
+.tool-btn:hover { color: var(--text-primary); border-color: var(--border-strong); transform: translateY(-1px); }
+.tool-btn[aria-pressed="true"] {
+  background: var(--brand-soft); border-color: transparent; color: var(--brand-soft-text);
+  box-shadow: inset 0 0 0 1px var(--brand-ring-soft);
+}
+
+.send-btn {
+  width: 38px; height: 38px; flex-shrink: 0; margin-left: auto;
+  border: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--brand); color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(77, 107, 254, .32);
+  transition: background var(--dur-fast), transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast), color var(--dur-fast);
+}
+.send-btn .ico { width: 18px; height: 18px; }
+.send-btn:hover:not(:disabled) { background: var(--brand-hover); transform: translateY(-1px) scale(1.03); box-shadow: 0 8px 18px rgba(77, 107, 254, .40); }
+.send-btn:active:not(:disabled) { transform: scale(.95); }
+.send-btn:disabled { background: var(--bg-chip); color: var(--text-tertiary); box-shadow: none; cursor: not-allowed; }
+.send-btn.is-stop { background: var(--text-primary); color: var(--bg-canvas); box-shadow: var(--shadow-sm); }
+.send-btn.is-stop:hover:not(:disabled) { background: var(--text-primary); transform: scale(1.05); box-shadow: var(--shadow-md); }
+
+.composer-hint { text-align: center; font-size: 11.5px; color: var(--text-tertiary); margin: 9px 0 0; letter-spacing: .01em; }
+
+/* ============================================================
+   7. FLOATING / FEEDBACK
+   ============================================================ */
+.to-bottom {
+  position: absolute; bottom: 152px; left: 50%; transform: translateX(-50%);
+  width: 36px; height: 36px; z-index: 5;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--bg-surface); color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  animation: pop .22s var(--ease) both;
+  transition: transform var(--dur-fast) var(--ease), color var(--dur-fast);
+}
+.to-bottom:hover { color: var(--brand); transform: translateX(-50%) translateY(-2px); }
+.to-bottom .ico { width: 17px; height: 17px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 130px; z-index: 100;
+  transform: translate(-50%, 8px);
+  background: #2B2A28; color: #fff;
+  padding: 9px 17px; border-radius: 999px;
+  font-size: 13px; line-height: 1.4; white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .26s var(--ease);
+  max-width: 80vw; overflow: hidden; text-overflow: ellipsis;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+[data-theme="dark"] .toast { background: #F1EFEA; color: #1B1C20; }
+
+/* ============================================================
+   8. ANIMATIONS
+   ============================================================ */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20% { transform: rotate(-8deg); } 40% { transform: rotate(10deg); } 50% { transform: rotate(-4deg); } }
+
+/* ============================================================
+   9. RESPONSIVE / ACCESSIBILITY
+   ============================================================ */
+@media (max-width: 960px) {
+  .sidebar { position: absolute; left: 0; top: 0; bottom: 0; z-index: 40; box-shadow: var(--shadow-lg); }
+  .app.collapsed .sidebar { box-shadow: none; }
+  .topbar .expand-btn { display: inline-grid; }
+  .chat-scroll { padding: 4px 18px 16px; }
+  .composer-area { padding: 6px 18px 12px; }
+}
+@media (max-width: 700px) {
+  .suggest-grid { grid-template-columns: 1fr; }
+  .topbar-title { max-width: 32vw; }
+  .win-controls { display: none; }
+  .topbar-sep { display: none; }
+  .empty h1 { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ SVG SPRITE ============ -->
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <!-- 品牌 Logo 使用 DeepSeek 官方原版徽标（见 --logo-mask / .logo-mark），此处仅保留通用线性图标 -->
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><path d="M21 21l-4.5-4.5"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/></symbol>
+  <symbol id="i-paperclip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4l1.6 4.4L17 10l-4.4 1.6L11 16l-1.6-4.4L5 10l4.4-1.6L11 4Z"/><path d="M18.6 15.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="3" fill="currentColor"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="3"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></symbol>
+  <symbol id="i-thumb-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></symbol>
+  <symbol id="i-thumb-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/></symbol>
+  <symbol id="i-minimize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+  <symbol id="i-maximize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5.5" y="5.5" width="13" height="13" rx="3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2.1"/><circle cx="9" cy="12" r="2.1"/><circle cx="17" cy="18" r="2.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 8 4 12l4.5 4M15.5 8 20 12l-4.5 4M13.5 5.5l-3 13"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L8 19l-4 1ZM13.5 7.5l3 3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 13h6M9 17h4"/></symbol>
+</svg>
+
+<!-- ============ APP ============ -->
+<div class="app" id="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" aria-label="会话侧边栏">
+    <div class="sidebar-inner">
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-logo logo-mark" role="img" aria-label="DeepSeek"></span>
+          <span>DeepSeek</span>
+        </div>
+        <button class="icon-btn" id="collapseBtn" title="收起侧边栏 (Ctrl+B)" aria-label="收起侧边栏">
+          <svg class="ico" aria-hidden="true"><use href="#i-panel"></use></svg>
+        </button>
+      </div>
+
+      <button class="new-chat" id="newChatBtn" type="button">
+        <svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg>
+        <span>新建对话</span>
+      </button>
+
+      <label class="search">
+        <svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input type="search" id="searchInput" placeholder="搜索对话" aria-label="搜索对话" autocomplete="off">
+      </label>
+
+      <nav class="conv-list" id="convList" aria-label="历史会话"></nav>
+
+      <div class="sidebar-foot">
+        <button class="user-card" id="userCard" type="button" title="账号与设置（原型演示）">
+          <span class="avatar">雨</span>
+          <span class="user-meta"><strong>林晓雨</strong><small>Pro 会员</small></span>
+          <svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn expand-btn" id="expandBtn" title="展开侧边栏 (Ctrl+B)" aria-label="展开侧边栏">
+          <svg class="ico" aria-hidden="true"><use href="#i-panel"></use></svg>
+        </button>
+        <div class="topbar-title" id="topbarTitle">给产品评审写一份发言提纲</div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="model-wrap">
+          <button class="model-btn" id="modelBtn" type="button" aria-haspopup="listbox" aria-expanded="false" title="切换模型">
+            <span class="model-dot"></span>
+            <span id="modelLabel">V4.1 Flash</span>
+            <svg class="ico chev" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+          </button>
+          <div class="model-menu" id="modelMenu" role="listbox" aria-label="选择模型" hidden>
+            <div class="menu-label">选择模型</div>
+            <button class="model-option selected" type="button" role="option" aria-selected="true" data-model="flash">
+              <span class="mo-icon" style="--tint: var(--butter-soft)">⚡</span>
+              <span class="mo-text">
+                <span class="mo-name">DeepSeek-V4.1 Flash <em class="mo-badge">推荐</em></span>
+                <span class="mo-desc">快速响应，适合日常问答、写作与轻量任务</span>
+              </span>
+              <svg class="ico mo-check" aria-hidden="true"><use href="#i-check"></use></svg>
+            </button>
+            <button class="model-option" type="button" role="option" aria-selected="false" data-model="pro">
+              <span class="mo-icon" style="--tint: var(--brand-soft)">✨</span>
+              <span class="mo-text">
+                <span class="mo-name">DeepSeek-V4.1</span>
+                <span class="mo-desc">更强的综合推理与长文创作能力</span>
+              </span>
+              <svg class="ico mo-check" aria-hidden="true"><use href="#i-check"></use></svg>
+            </button>
+            <button class="model-option" type="button" role="option" aria-selected="false" data-model="r1">
+              <span class="mo-icon" style="--tint: var(--lilac-soft)">🧠</span>
+              <span class="mo-text">
+                <span class="mo-name">DeepSeek-R1 <em class="mo-badge">深度思考</em></span>
+                <span class="mo-desc">展示推理过程，擅长复杂推理与数学</span>
+              </span>
+              <svg class="ico mo-check" aria-hidden="true"><use href="#i-check"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <button class="icon-btn" id="themeBtn" type="button" title="切换到深色主题" aria-label="切换到深色主题">
+          <svg class="ico" aria-hidden="true"><use href="#i-moon"></use></svg>
+        </button>
+
+        <span class="topbar-sep" aria-hidden="true"></span>
+
+        <div class="win-controls" aria-label="窗口控制">
+          <button class="win-btn" type="button" data-win="min" title="最小化" aria-label="最小化"><svg class="ico" aria-hidden="true"><use href="#i-minimize"></use></svg></button>
+          <button class="win-btn" type="button" data-win="max" title="最大化" aria-label="最大化"><svg class="ico" aria-hidden="true"><use href="#i-maximize"></use></svg></button>
+          <button class="win-btn close" type="button" data-win="close" title="关闭" aria-label="关闭"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <section class="chat-scroll" id="chatScroll" aria-label="对话内容">
+      <div class="chat-inner" id="chatInner"></div>
+    </section>
+
+    <button class="to-bottom" id="toBottomBtn" type="button" aria-label="回到底部" hidden>
+      <svg class="ico" aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+    </button>
+
+    <footer class="composer-area">
+      <div class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="给 DeepSeek 发消息…" aria-label="输入消息"></textarea>
+        <div class="composer-bar">
+          <div class="composer-tools">
+            <button class="tool-icon" id="attachBtn" type="button" title="添加附件（原型演示）" aria-label="添加附件">
+              <svg class="ico" aria-hidden="true"><use href="#i-paperclip"></use></svg>
+            </button>
+            <button class="tool-btn" id="deepBtn" type="button" aria-pressed="false" title="深度思考：展示推理过程，回答更严谨">
+              <svg class="ico" aria-hidden="true"><use href="#i-sparkles"></use></svg><span>深度思考</span>
+            </button>
+            <button class="tool-btn" id="webBtn" type="button" aria-pressed="false" title="联网搜索：获取最新信息">
+              <svg class="ico" aria-hidden="true"><use href="#i-globe"></use></svg><span>联网搜索</span>
+            </button>
+          </div>
+          <button class="send-btn" id="sendBtn" type="button" title="发送 (Enter)" aria-label="发送" disabled>
+            <svg class="ico" aria-hidden="true"><use href="#i-send"></use></svg>
+          </button>
+        </div>
+      </div>
+      <p class="composer-hint">内容由 AI 生成，请仔细甄别</p>
+    </footer>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     HELPERS
+     ============================================================ */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const icon = (name, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+  const logo = () => `<span class="logo-mark" aria-hidden="true"></span>`;
+  const nowTime = () => {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  };
+
+  /* 会话自动命名：18 字内截断，避免把英文单词从中间切开 */
+  function shortTitle(text) {
+    const max = 18;
+    if (text.length <= max) return text;
+    let cut = text.slice(0, max);
+    if (/[A-Za-z0-9]$/.test(cut)) {
+      const sp = cut.lastIndexOf(' ');
+      if (sp > 6) cut = cut.slice(0, sp);
+    }
+    return cut.trim() + '…';
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) {}
+      ta.remove();
+    }
+  }
+
+  const codeBlock = (lang, code) => `<div class="code-block"><div class="code-head"><span class="code-lang">${lang}</span><button class="code-copy" type="button">${icon('copy')}<span>复制</span></button></div><pre><code>${code}</code></pre></div>`;
+
+  const TINTS = {
+    peach: ['var(--peach-soft)'], mint: ['var(--mint-soft)'], butter: ['var(--butter-soft)'],
+    lilac: ['var(--lilac-soft)'], brand: ['var(--brand-soft)']
+  };
+
+  const MODELS = {
+    flash: { name: 'DeepSeek-V4.1 Flash', short: 'V4.1 Flash' },
+    pro:   { name: 'DeepSeek-V4.1', short: 'V4.1' },
+    r1:    { name: 'DeepSeek-R1', short: 'R1' }
+  };
+
+  /* ============================================================
+     PRESET CONVERSATIONS
+     ============================================================ */
+  const conversations = [
+    {
+      id: 'c1', title: '给产品评审写一份发言提纲', emoji: '📝', tint: 'peach', group: '今天',
+      messages: [
+        { role: 'user', text: '帮我给团队的产品评审写一份 3 分钟的发言提纲，重点讲这次改版解决了哪些用户痛点。' },
+        {
+          role: 'ai', time: '14:26', model: 'V4.1 Flash',
+          html: `
+<p>没问题！3 分钟的发言大概 <strong>450–500 字</strong>，建议按「共情 → 方案 → 验证」三段式来讲，听众更容易跟上：</p>
+<ol>
+  <li><strong>用一个真实场景开场（40 秒）</strong><span class="li-sub">比如"新用户第一次打开工作台，平均要点 5 次才能开始第一次对话"——把痛点落到一个具体动作上。</span></li>
+  <li><strong>对应讲这次改版怎么解决（90 秒）</strong><span class="li-sub">聚焦 2–3 个最关键的改动：一键新建对话、建议卡片一键直达、常用工具前置。每个改动只说一句"以前怎样、现在怎样"。</span></li>
+  <li><strong>用数据和用户原话收尾（50 秒）</strong><span class="li-sub">放一个完成率或留存的变化，再加一句用户原话，比任何形容词都有说服力。</span></li>
+</ol>
+<div class="callout"><span class="callout-ico">💡</span><span><strong>小提示：</strong>少讲功能清单，多讲"谁的问题被解决了"。评审会上大家记住的，往往是那个具体的人。</span></div>
+<p>需要的话，我可以按这个结构直接帮你写出完整讲稿。</p>`
+        }
+      ]
+    },
+    {
+      id: 'c2', title: '把 Python 脚本改成异步', emoji: '🐍', tint: 'mint', group: '今天',
+      messages: [
+        { role: 'user', text: '我有一段同步请求的 Python 脚本，跑 50 个接口要两分钟，怎么改成异步并发？' },
+        {
+          role: 'ai', time: '11:08', model: 'V4.1',
+          html: `<p>用 <code>asyncio</code> + <code>httpx</code> 改写，再配合信号量控制并发数，代码量不大：</p>
+${codeBlock('python', `<span class="tok-k">import</span> asyncio
+<span class="tok-k">import</span> httpx
+
+<span class="tok-k">async def</span> <span class="tok-fn">fetch</span>(client, sem, url):
+    <span class="tok-k">async with</span> sem:
+        resp = <span class="tok-k">await</span> client.<span class="tok-fn">get</span>(url, timeout=<span class="tok-n">10</span>)
+        <span class="tok-k">return</span> resp.<span class="tok-fn">json</span>()
+
+<span class="tok-k">async def</span> <span class="tok-fn">main</span>(urls):
+    sem = asyncio.<span class="tok-fn">Semaphore</span>(<span class="tok-n">10</span>)  <span class="tok-c"># 并发上限 10</span>
+    <span class="tok-k">async with</span> httpx.<span class="tok-fn">AsyncClient</span>() <span class="tok-k">as</span> client:
+        tasks = [<span class="tok-fn">fetch</span>(client, sem, url) <span class="tok-k">for</span> url <span class="tok-k">in</span> urls]
+        <span class="tok-k">return</span> <span class="tok-k">await</span> asyncio.<span class="tok-fn">gather</span>(*tasks)
+
+results = asyncio.<span class="tok-fn">run</span>(<span class="tok-fn">main</span>(urls))`)}
+<p>关键改动有三处：</p>
+<ul>
+  <li><code>requests.get</code> 换成 <code>httpx.AsyncClient</code>，复用连接池；</li>
+  <li>用 <code>asyncio.gather</code> 并发，<code>Semaphore(10)</code> 避免瞬间打爆服务端；</li>
+  <li>每个请求都带上 <code>timeout</code>，单个失败不要拖垮整批。</li>
+</ul>
+<p>这样 50 个接口通常能压到 <strong>3–5 秒</strong>。如果接口数量还会涨，建议把结果改成批量落库。</p>`
+        }
+      ]
+    },
+    {
+      id: 'c3', title: '周末去杭州的两日游', emoji: '🏞️', tint: 'butter', group: '昨天',
+      messages: [
+        { role: 'user', text: '周末带爸妈去杭州玩两天，不想太累，帮我排个轻松一点的行程。' },
+        {
+          role: 'ai', time: '21:15', model: 'V4.1 Flash',
+          html: `<p>带长辈出行，<strong>少走路、多坐车、午休留白</strong>是最重要的三条原则。给你一份节奏舒缓的两日安排：</p>
+<ul>
+  <li><strong>第一天 · 西湖慢游</strong>：上午坐环湖观光车到断桥，沿白堤散步到孤山（约 1.5 公里平路）；午餐选楼外楼附近；下午坐游船看三潭印月，傍晚在湖滨看日落。</li>
+  <li><strong>第二天 · 灵隐 + 龙井</strong>：早上 8 点半前到灵隐寺避开人流，坐景区电瓶车；中午到龙井村喝茶吃饭；下午回酒店休息，傍晚河坊街随便逛逛。</li>
+</ul>
+<div class="callout"><span class="callout-ico">🌿</span><span><strong>贴心提醒：</strong>西湖景区周末限行，建议住在湖滨或凤起路地铁站附近，出行优先打车 + 步行。</span></div>`
+        }
+      ]
+    },
+    {
+      id: 'c4', title: '解释一下 RAG 和微调的区别', emoji: '🧩', tint: 'lilac', group: '昨天',
+      messages: [
+        { role: 'user', text: 'RAG 和微调到底怎么选？能用一张表对比一下吗？' },
+        {
+          role: 'ai', time: '16:40', model: 'V4.1',
+          html: `<p>一句话版本：<strong>RAG 是"开卷考试"</strong>（临时查资料），<strong>微调是"考前复习"</strong>（把知识练进模型里）。差别可以看这张表：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>维度</th><th>RAG 检索增强</th><th>微调 Fine-tuning</th></tr></thead>
+<tbody>
+<tr><td>知识更新</td><td>改文档即可，实时生效</td><td>需要重新训练</td></tr>
+<tr><td>成本</td><td>较低，主要是向量库</td><td>较高，需要数据和算力</td></tr>
+<tr><td>适合场景</td><td>知识库问答、客服</td><td>固定风格、特定格式输出</td></tr>
+<tr><td>可解释性</td><td>能给出引用来源</td><td>难以追溯依据</td></tr>
+</tbody></table></div>
+<p>实际项目里两者常一起用：<strong>微调管"怎么说"，RAG 管"说什么"</strong>。</p>`
+        }
+      ]
+    },
+    {
+      id: 'c5', title: 'React useEffect 依赖陷阱', emoji: '⚛️', tint: 'brand', group: '更早',
+      messages: [
+        { role: 'user', text: 'useEffect 里用了对象，每次都触发，有什么好办法？' },
+        {
+          role: 'ai', time: '10:42', model: 'V4.1 Flash',
+          html: `<p>本质是<strong>对象引用每次渲染都会变</strong>，依赖对比的是引用而不是内容。三个常用解法：</p>
+<ol>
+  <li><strong>拆成基础类型依赖</strong><span class="li-sub">把 <code>user.id</code>、<code>user.name</code> 拆成具体字段放进依赖数组。</span></li>
+  <li><strong>用 useMemo 稳定引用</strong><span class="li-sub">在父组件里缓存对象，或用 useRef 保存不需要触发重渲染的值。</span></li>
+  <li><strong>把逻辑移进副作用内部</strong><span class="li-sub">在 effect 里创建所需对象，依赖只保留真正的外部变量。</span></li>
+</ol>`
+        }
+      ]
+    },
+    {
+      id: 'c6', title: '帮我算一下房贷月供', emoji: '🏠', tint: 'peach', group: '更早',
+      messages: [
+        { role: 'user', text: '贷款 100 万，30 年，利率 3.5%，等额本息每月要还多少？' },
+        {
+          role: 'ai', time: '09:30', model: 'V4.1 Flash',
+          html: `<p>按等额本息、年利率 <strong>3.5%</strong>（月利率 0.2917%）、共 <strong>360 期</strong>计算：</p>
+<ul>
+  <li>每月月供约 <strong>4,491 元</strong>；</li>
+  <li>30 年累计还款约 <strong>161.7 万元</strong>，其中利息约 61.7 万元；</li>
+  <li>如果在第 10 年末提前还 30 万元，总利息大约能省下 <strong>15 万元</strong>。</li>
+</ul>
+<div class="callout"><span class="callout-ico">📌</span><span>以上为估算值，实际以银行还款计划书为准；公积金组合贷的计算方式会略有不同。</span></div>`
+        }
+      ]
+    }
+  ];
+
+  /* ============================================================
+     REPLY TEMPLATES
+     ============================================================ */
+  const CODE_REPLY = {
+    thinking: '用户想要一个可直接使用的 JavaScript 节流函数。先给出最小可用实现，再说明首次立即执行、尾调用和取消三个关键点，最后补充与防抖的区别，避免一次抛太多概念。',
+    html: `<p>可以，下面是一个支持 <strong>首次立即执行</strong> 和 <strong>取消</strong> 的节流函数，可以直接用：</p>
+${codeBlock('javascript', `<span class="tok-k">function</span> <span class="tok-fn">throttle</span>(fn, wait = <span class="tok-n">300</span>) {
+  <span class="tok-k">let</span> timer = <span class="tok-k">null</span>;
+  <span class="tok-k">let</span> lastTime = <span class="tok-n">0</span>;
+
+  <span class="tok-k">function</span> <span class="tok-fn">throttled</span>(...args) {
+    <span class="tok-k">const</span> now = Date.<span class="tok-fn">now</span>();
+    <span class="tok-k">const</span> remaining = wait - (now - lastTime);
+
+    <span class="tok-k">if</span> (remaining &lt;= <span class="tok-n">0</span>) {
+      lastTime = now;
+      fn.<span class="tok-fn">apply</span>(<span class="tok-k">this</span>, args);
+    } <span class="tok-k">else if</span> (!timer) {
+      timer = <span class="tok-fn">setTimeout</span>(() =&gt; {
+        lastTime = Date.<span class="tok-fn">now</span>();
+        timer = <span class="tok-k">null</span>;
+        fn.<span class="tok-fn">apply</span>(<span class="tok-k">this</span>, args);
+      }, remaining);
+    }
+  }
+
+  throttled.<span class="tok-fn">cancel</span> = () => {
+    <span class="tok-fn">clearTimeout</span>(timer);
+    timer = <span class="tok-k">null</span>;
+  };
+
+  <span class="tok-k">return</span> throttled;
+}`)}
+<p>三个关键点：</p>
+<ul>
+  <li><strong>首次立即执行</strong>：<code>remaining &lt;= 0</code> 时直接调用，适合滚动、拖拽、点击这类交互；</li>
+  <li><strong>尾调用保底</strong>：高频触发时用定时器保证最后一次一定执行，不会"丢结尾"；</li>
+  <li><strong>支持取消</strong>：组件卸载或窗口关闭时调用 <code>throttled.cancel()</code>，避免内存泄漏。</li>
+</ul>
+<div class="callout"><span class="callout-ico">💡</span><span><strong>小提示：</strong>如果只需要"停下来之后执行最后一次"，用防抖（debounce）更合适；节流保证的是固定时间窗内最多执行一次。</span></div>`
+  };
+
+  const STEPS_REPLY = {
+    thinking: '把"提升团队协作效率"这个大目标拆成三步：先让信息对齐变便宜，再缩短反馈回路，最后沉淀可复用资产。每一步都要配一个可衡量的指标，否则容易停留在口号。',
+    html: `<p>「提升团队协作效率」听起来很大，落到可执行层面，我建议拆成这三步：</p>
+<ol>
+  <li><strong>先让信息对齐变便宜</strong><span class="li-sub">把散落在群聊里的决策同步到一处，统一用一页纸写清「目标、负责人、截止时间」。一周内就能见效。</span></li>
+  <li><strong>再缩短反馈回路</strong><span class="li-sub">每个迭代固定一次 15 分钟站会，只说卡点和需要谁配合；把"等回复"变成"当场认领"。</span></li>
+  <li><strong>最后沉淀可复用资产</strong><span class="li-sub">把反复被问到的问题写成清单或模板，新人照着做即可，减少重复沟通。</span></li>
+</ol>
+<div class="callout"><span class="callout-ico">🎯</span><span><strong>衡量方式：</strong>每步配一个指标——同步耗时、需求平均流转天数、重复提问次数，两周回看一次就够了。</span></div>`
+  };
+
+  const COPY_REPLY = {
+    thinking: '原句偏通知体，缺少对听众的价值感。改写方向：从"我们"换成"你"，给一个具体承诺，结尾留一个钩子。给出改写版本后再解释三条思路，方便用户举一反三。',
+    html: `<p>原句是"欢迎大家参加今天的产品评审会"，偏通知体。想更打动人，可以把它变成<strong>对听众有价值的表达</strong>：</p>
+<div class="callout"><span class="callout-ico">✨</span><span><strong>改写后：</strong>「今天这 30 分钟，我们只聊一件事：你每天用起来最别扭的那个地方，我们准备怎么改。」</span></div>
+<p>改写的思路有三个：</p>
+<ul>
+  <li><strong>从"我们"换成"你"</strong>：让听众觉得这件事和自己有关；</li>
+  <li><strong>给一个具体承诺</strong>："只聊一件事"比"评审会"更有画面感；</li>
+  <li><strong>留一个钩子</strong>：结尾点出"怎么改"，让人期待后面的内容。</li>
+</ul>
+<p>需要的话，我可以再写两个更正式或更轻松的版本。</p>`
+  };
+
+  const DOC_REPLY = {
+    thinking: '用户想知道读长文档的高效方法。用"三遍法"来组织：扫骨架、找结论、转述验证，每一步给出可操作的动作，最后提示可以直接把文档交给我处理。',
+    html: `<p>读长文档时，我推荐用「<strong>三遍法</strong>」提炼要点，5–10 分钟就能抓住核心：</p>
+<ol>
+  <li><strong>第一遍 · 扫骨架</strong><span class="li-sub">只看标题、图表和首尾段，先建立结构感，不纠结细节。</span></li>
+  <li><strong>第二遍 · 找结论</strong><span class="li-sub">定位"因此""建议""结论是"等信号词，把作者最想让你带走的三句话记下来。</span></li>
+  <li><strong>第三遍 · 转述验证</strong><span class="li-sub">合上文档，用三句话向别人复述核心内容，说不清的地方就是没读透的地方。</span></li>
+</ol>
+<div class="callout"><span class="callout-ico">📄</span><span><strong>直接把这个文档丢给我：</strong>我可以帮你生成一份「一句话总结 + 五个要点 + 行动建议」的阅读卡片。</span></div>`
+  };
+
+  function genericReply(text) {
+    const snippet = text.length > 26 ? text.slice(0, 26) + '…' : text;
+    return {
+      thinking: '先复述用户的问题，确认理解了核心诉求；再从「目标」和「约束」两个层面拆解，给出一个可以立刻开始的小建议，保持友好、不堆砌术语。',
+      html: `<p>好的，我理解你想聊的是：<strong>${esc(snippet)}</strong>。先给你一个清晰的思路：</p>
+<p>这个问题可以拆成<strong>两个层面</strong>来看：第一层是<strong>目标</strong>——先写下来你真正想达成的结果；第二层是<strong>约束</strong>——时间、资源、信息里哪些是动不了的。把这两层摊开，方案往往就出现了一半。</p>
+<div class="callout"><span class="callout-ico">💡</span><span><strong>小提示：</strong>当前是界面原型演示，这条回复来自本地模板；接入真实模型后，这里会给出针对你问题的完整回答。</span></div>`
+    };
+  }
+
+  function buildReply(text) {
+    const t = text.trim();
+    if (/节流|throttle|防抖|代码|函数|javascript|\bjs\b/i.test(t)) return CODE_REPLY;
+    if (/步骤|拆|落地|计划|规划|怎么开始/.test(t)) return STEPS_REPLY;
+    if (/文案|打动|开场白|润色|改写|写一段|写一句/.test(t)) return COPY_REPLY;
+    if (/文档|总结|要点|阅读|长文/.test(t)) return DOC_REPLY;
+    return genericReply(t);
+  }
+
+  /* ============================================================
+     STATE + DOM
+     ============================================================ */
+  const state = {
+    theme: 'light',
+    sidebarCollapsed: false,
+    activeId: 'c1',
+    model: 'flash',
+    deepThink: false,
+    webSearch: false,
+    generating: false,
+    query: '',
+    timers: []
+  };
+
+  const app = $('#app');
+  const chatScroll = $('#chatScroll');
+  const chatInner = $('#chatInner');
+  const convList = $('#convList');
+  const topbarTitle = $('#topbarTitle');
+  const searchInput = $('#searchInput');
+  const input = $('#input');
+  const sendBtn = $('#sendBtn');
+  const deepBtn = $('#deepBtn');
+  const webBtn = $('#webBtn');
+  const themeBtn = $('#themeBtn');
+  const modelBtn = $('#modelBtn');
+  const modelMenu = $('#modelMenu');
+  const modelLabel = $('#modelLabel');
+  const toBottomBtn = $('#toBottomBtn');
+  const toastEl = $('#toast');
+
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1900);
+  }
+
+  const getActive = () => conversations.find((c) => c.id === state.activeId) || null;
+
+  /* ============================================================
+     RENDER: SIDEBAR
+     ============================================================ */
+  function convHTML(c) {
+    const tint = (TINTS[c.tint] || TINTS.brand)[0];
+    return `<div class="conv ${c.id === state.activeId ? 'active' : ''}" role="button" tabindex="0" data-id="${c.id}" style="--tint:${tint}">
+      <span class="conv-emoji">${c.emoji}</span>
+      <span class="conv-title">${esc(c.title)}</span>
+      <button class="icon-btn conv-more" type="button" aria-label="更多操作" title="更多操作">${icon('more')}</button>
+    </div>`;
+  }
+
+  function renderConversations() {
+    const q = state.query.trim().toLowerCase();
+    if (q) {
+      const items = conversations.filter((c) => c.title.toLowerCase().includes(q));
+      convList.innerHTML = items.length
+        ? `<div class="conv-group"><div class="conv-group-title">搜索结果</div>${items.map(convHTML).join('')}</div>`
+        : `<div class="conv-empty">没有找到相关对话</div>`;
+      return;
+    }
+    const groups = ['今天', '昨天', '更早'];
+    let html = '';
+    groups.forEach((g) => {
+      const items = conversations.filter((c) => c.group === g);
+      if (!items.length) return;
+      html += `<div class="conv-group"><div class="conv-group-title">${g}</div>${items.map(convHTML).join('')}</div>`;
+    });
+    convList.innerHTML = html;
+  }
+
+  function updateTopbarTitle() {
+    const conv = getActive();
+    topbarTitle.textContent = conv ? conv.title : '新对话';
+  }
+
+  /* ============================================================
+     RENDER: CHAT
+     ============================================================ */
+  function userMsgHTML(m) {
+    return `<div class="msg msg--user"><div class="msg-body"><div class="user-bubble">${esc(m.text)}</div></div></div>`;
+  }
+
+  function aiMsgHTML(m) {
+    const thinking = m.thinking
+      ? `<div class="think-panel">
+          <button class="think-head" type="button" aria-expanded="false">${icon('sparkles')}<span>已深度思考（用时 2 秒）</span>${icon('chevron-down', 'chev')}</button>
+          <div class="think-body"><div><p>${esc(m.thinking)}</p></div></div>
+        </div>`
+      : '';
+    return `<div class="msg msg--ai">
+      <span class="ai-avatar">${logo()}</span>
+      <div class="msg-body">
+        <div class="msg-meta"><span class="msg-name">DeepSeek</span>${m.model ? `<span class="msg-model">${esc(m.model)}</span>` : ''}<span class="msg-time">${m.time || ''}</span></div>
+        <div class="ai-bubble">${thinking}${m.html}</div>
+        <div class="msg-actions">
+          <button class="icon-btn" type="button" data-act="copy" title="复制" aria-label="复制回答">${icon('copy')}</button>
+          <button class="icon-btn" type="button" data-act="regen" title="重新生成" aria-label="重新生成">${icon('refresh')}</button>
+          <button class="icon-btn" type="button" data-act="like" title="有帮助" aria-label="有帮助">${icon('thumb-up')}</button>
+          <button class="icon-btn" type="button" data-act="dislike" title="没帮助" aria-label="没帮助">${icon('thumb-down')}</button>
+          <button class="icon-btn" type="button" data-act="share" title="分享" aria-label="分享">${icon('share')}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function emptyStateHTML() {
+    const h = new Date().getHours();
+    const greet = h < 6 ? '夜深了' : h < 11 ? '上午好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+    return `<div class="empty">
+      <div class="empty-art">
+        <svg class="empty-deco" viewBox="0 0 220 180" fill="none" aria-hidden="true">
+          <circle cx="110" cy="94" r="78" fill="var(--brand-soft)"/>
+          <circle cx="189" cy="126" r="9" fill="var(--mint-soft)"/>
+          <circle cx="31" cy="46" r="11" fill="var(--butter-soft)"/>
+          <path d="M190 30l2.2 5.8 5.8 2.2-5.8 2.2-2.2 5.8-2.2-5.8-5.8-2.2 5.8-2.2 2.2-5.8Z" fill="var(--peach)"/>
+          <path d="M26 128l1.6 4.2 4.2 1.6-4.2 1.6-1.6 4.2-1.6-4.2-4.2-1.6 4.2-1.6 1.6-4.2Z" fill="var(--brand)" opacity=".55"/>
+        </svg>
+        <span class="empty-mark logo-mark" role="img" aria-label="DeepSeek"></span>
+      </div>
+      <h1>${greet}，晓雨 <span class="wave">👋</span></h1>
+      <p class="sub">今天想聊点什么？我可以帮你写代码、理思路、润色文案，或者读一份长文档。</p>
+      <div class="suggest-grid">
+        <button class="suggest-card" type="button" data-prompt="帮我写一个 JavaScript 节流函数，并附上使用示例">
+          <span class="suggest-icon" style="--tint: var(--brand-soft); --tint-ink: var(--brand-soft-text)">${icon('code')}</span>
+          <span class="suggest-body"><strong>写一段代码</strong><small>实现一个节流函数，并附上用法</small></span>
+          ${icon('arrow-up-right', 'suggest-arrow')}
+        </button>
+        <button class="suggest-card" type="button" data-prompt="把「提升团队协作效率」拆成可以落地的三个步骤">
+          <span class="suggest-icon" style="--tint: var(--peach-soft); --tint-ink: var(--peach-text)">${icon('sparkles')}</span>
+          <span class="suggest-body"><strong>理清思路</strong><small>帮我把想法拆成可执行的步骤</small></span>
+          ${icon('arrow-up-right', 'suggest-arrow')}
+        </button>
+        <button class="suggest-card" type="button" data-prompt="润色这段开场白，让它更打动人：欢迎大家参加今天的产品评审会">
+          <span class="suggest-icon" style="--tint: var(--mint-soft); --tint-ink: var(--mint-text)">${icon('pen')}</span>
+          <span class="suggest-body"><strong>润色文案</strong><small>让这段话更打动人</small></span>
+          ${icon('arrow-up-right', 'suggest-arrow')}
+        </button>
+        <button class="suggest-card" type="button" data-prompt="读一份长文档时，怎么快速总结并提取要点？">
+          <span class="suggest-icon" style="--tint: var(--lilac-soft); --tint-ink: var(--lilac-text)">${icon('file')}</span>
+          <span class="suggest-body"><strong>读一份文档</strong><small>总结长文并提取要点</small></span>
+          ${icon('arrow-up-right', 'suggest-arrow')}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  function renderChat() {
+    const conv = getActive();
+    if (!conv || conv.messages.length === 0) {
+      chatInner.innerHTML = emptyStateHTML();
+    } else {
+      chatInner.innerHTML = conv.messages.map((m) => (m.role === 'user' ? userMsgHTML(m) : aiMsgHTML(m))).join('');
+      const last = chatInner.lastElementChild;
+      if (last) last.style.animation = 'rise .4s var(--ease) both';
+    }
+    scrollToBottom(false);
+  }
+
+  function scrollToBottom(smooth) {
+    requestAnimationFrame(() => {
+      chatScroll.scrollTo({ top: chatScroll.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    });
+  }
+
+  /* ============================================================
+     CHAT ACTIONS
+     ============================================================ */
+  function appendTyping() {
+    const deep = state.deepThink;
+    const el = document.createElement('div');
+    el.className = 'msg msg--ai msg--typing';
+    el.innerHTML = `<span class="ai-avatar">${logo()}</span>
+      <div class="msg-body">
+        <div class="msg-meta"><span class="msg-name">DeepSeek</span><span class="msg-time">${nowTime()}</span></div>
+        <div class="ai-bubble typing">
+          <div class="typing-dots"><span></span><span></span><span></span></div>
+          <span class="typing-text">${deep ? '正在深度思考…' : '正在思考…'}</span>
+        </div>
+      </div>`;
+    chatInner.appendChild(el);
+    el.style.animation = 'rise .35s var(--ease) both';
+  }
+
+  function setGeneratingUI(on) {
+    state.generating = on;
+    sendBtn.classList.toggle('is-stop', on);
+    sendBtn.innerHTML = on ? icon('stop') : icon('send');
+    sendBtn.title = on ? '停止生成' : '发送 (Enter)';
+    sendBtn.setAttribute('aria-label', on ? '停止生成' : '发送');
+    if (on) sendBtn.disabled = false;
+    else updateSendState();
+  }
+
+  function stopGenerating(silent) {
+    state.timers.forEach(clearTimeout);
+    state.timers = [];
+    const typing = chatInner.querySelector('.msg--typing');
+    if (typing) typing.remove();
+    setGeneratingUI(false);
+    if (!silent) toast('已停止生成');
+  }
+
+  function respond(promptText) {
+    const conv = getActive();
+    if (!conv) return;
+    const deep = state.deepThink;
+    setGeneratingUI(true);
+    appendTyping();
+    scrollToBottom(true);
+    const reply = buildReply(promptText);
+
+    state.timers.push(setTimeout(() => {
+      conv.messages.push({
+        role: 'ai',
+        html: reply.html,
+        thinking: deep ? reply.thinking : null,
+        time: nowTime(),
+        model: MODELS[state.model].short
+      });
+      state.timers = [];
+      renderChat();
+      setGeneratingUI(false);
+      scrollToBottom(true);
+    }, deep ? 2200 : 1000));
+  }
+
+  function sendMessage(text) {
+    text = String(text || '').trim();
+    if (!text || state.generating) return;
+    const conv = getActive();
+    if (!conv) return;
+    if (!conv.messages) conv.messages = [];
+    const wasEmpty = conv.messages.length === 0;
+    conv.messages.push({ role: 'user', text: text });
+    if (conv.title === '新对话' || conv.title === '新会话') {
+      conv.title = shortTitle(text);
+      renderConversations();
+    }
+    updateTopbarTitle();
+    input.value = '';
+    autoSize();
+    updateSendState();
+    renderChat();
+    if (wasEmpty) scrollToBottom(true);
+    respond(text);
+  }
+
+  function regenerate() {
+    if (state.generating) return;
+    const conv = getActive();
+    if (!conv) return;
+    while (conv.messages.length && conv.messages[conv.messages.length - 1].role === 'ai') conv.messages.pop();
+    const lastUser = [...conv.messages].reverse().find((m) => m.role === 'user');
+    if (!lastUser) return;
+    renderChat();
+    respond(lastUser.text);
+  }
+
+  function flashButton(btn, newIcon, text) {
+    const original = btn.innerHTML;
+    btn.innerHTML = `${icon(newIcon)}${text ? `<span>${text}</span>` : ''}`;
+    btn.classList.add('active');
+    setTimeout(() => { btn.innerHTML = original; btn.classList.remove('active'); }, 1500);
+  }
+
+  function handleAction(btn) {
+    const act = btn.dataset.act;
+    const body = btn.closest('.msg-body');
+    if (!body) return;
+
+    if (act === 'copy') {
+      const bubble = body.querySelector('.ai-bubble').cloneNode(true);
+      bubble.querySelectorAll('.think-panel, .code-head').forEach((n) => n.remove());
+      copyText(bubble.innerText.trim()).then(() => {
+        toast('已复制回答');
+        const orig = btn.innerHTML;
+        btn.innerHTML = icon('check');
+        btn.classList.add('active');
+        setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('active'); }, 1400);
+      });
+    } else if (act === 'regen') {
+      regenerate();
+    } else if (act === 'like' || act === 'dislike') {
+      const other = body.querySelector('[data-act="' + (act === 'like' ? 'dislike' : 'like') + '"]');
+      if (other) other.classList.remove('active');
+      btn.classList.toggle('active');
+    } else if (act === 'share') {
+      copyText('https://chat.deepseek.com/share/demo').then(() => toast('分享链接已复制（原型演示）'));
+    }
+  }
+
+  /* ============================================================
+     CONVERSATIONS
+     ============================================================ */
+  function selectConversation(id) {
+    if (id === state.activeId) return;
+    if (state.generating) stopGenerating(true);
+    state.activeId = id;
+    renderConversations();
+    updateTopbarTitle();
+    renderChat();
+  }
+
+  function newConversation() {
+    if (state.generating) stopGenerating(true);
+    const cur = getActive();
+    if (cur && cur.messages.length === 0 && cur.title === '新对话') {
+      input.focus();
+      return;
+    }
+    const conv = { id: 'n' + Date.now(), title: '新对话', emoji: '💬', tint: 'brand', group: '今天', messages: [] };
+    conversations.unshift(conv);
+    state.activeId = conv.id;
+    state.query = '';
+    searchInput.value = '';
+    renderConversations();
+    updateTopbarTitle();
+    renderChat();
+    input.focus();
+  }
+
+  convList.addEventListener('click', (e) => {
+    const more = e.target.closest('.conv-more');
+    if (more) {
+      e.stopPropagation();
+      toast('会话操作：置顶 / 重命名 / 删除（原型演示）');
+      return;
+    }
+    const item = e.target.closest('.conv');
+    if (item) selectConversation(item.dataset.id);
+  });
+  convList.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('conv')) {
+      e.preventDefault();
+      selectConversation(e.target.dataset.id);
+    }
+  });
+
+  searchInput.addEventListener('input', () => {
+    state.query = searchInput.value;
+    renderConversations();
+  });
+
+  /* ============================================================
+     CHAT EVENTS (delegation)
+     ============================================================ */
+  chatInner.addEventListener('click', (e) => {
+    const sug = e.target.closest('.suggest-card');
+    if (sug) { sendMessage(sug.dataset.prompt); return; }
+
+    const copyCode = e.target.closest('.code-copy');
+    if (copyCode) {
+      const code = copyCode.closest('.code-block').querySelector('code').innerText;
+      copyText(code).then(() => {
+        toast('代码已复制');
+        flashButton(copyCode, 'check', '已复制');
+      });
+      return;
+    }
+
+    const think = e.target.closest('.think-head');
+    if (think) {
+      const panel = think.closest('.think-panel');
+      panel.classList.toggle('open');
+      think.setAttribute('aria-expanded', String(panel.classList.contains('open')));
+      return;
+    }
+
+    const act = e.target.closest('[data-act]');
+    if (act) handleAction(act);
+  });
+
+  /* ============================================================
+     COMPOSER
+     ============================================================ */
+  function autoSize() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 168) + 'px';
+    input.style.overflowY = input.scrollHeight > 168 ? 'auto' : 'hidden';
+  }
+
+  function updateSendState() {
+    if (state.generating) return;
+    sendBtn.disabled = input.value.trim().length === 0;
+  }
+
+  input.addEventListener('input', () => { autoSize(); updateSendState(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      if (state.generating) return;
+      sendMessage(input.value);
+    }
+  });
+
+  sendBtn.addEventListener('click', () => {
+    if (state.generating) stopGenerating(false);
+    else sendMessage(input.value);
+  });
+
+  deepBtn.addEventListener('click', () => {
+    state.deepThink = !state.deepThink;
+    deepBtn.setAttribute('aria-pressed', String(state.deepThink));
+    toast(state.deepThink ? '深度思考已开启：回答前会展示推理过程' : '深度思考已关闭');
+  });
+
+  webBtn.addEventListener('click', () => {
+    state.webSearch = !state.webSearch;
+    webBtn.setAttribute('aria-pressed', String(state.webSearch));
+    toast(state.webSearch ? '联网搜索已开启：回答会参考最新信息' : '联网搜索已关闭');
+  });
+
+  $('#attachBtn').addEventListener('click', () => toast('添加附件：图片、PDF、Word（原型演示）'));
+  $('#userCard').addEventListener('click', () => toast('账号与设置（原型演示）'));
+
+  /* ============================================================
+     MODEL SELECTOR
+     ============================================================ */
+  function closeModelMenu() {
+    modelMenu.hidden = true;
+    modelBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function selectModel(id) {
+    if (!MODELS[id]) return;
+    state.model = id;
+    modelLabel.textContent = MODELS[id].short;
+    modelMenu.querySelectorAll('.model-option').forEach((opt) => {
+      const on = opt.dataset.model === id;
+      opt.classList.toggle('selected', on);
+      opt.setAttribute('aria-selected', String(on));
+    });
+    closeModelMenu();
+    toast('已切换到 ' + MODELS[id].name);
+  }
+
+  modelBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = modelMenu.hidden;
+    modelMenu.hidden = !willOpen;
+    modelBtn.setAttribute('aria-expanded', String(willOpen));
+  });
+  modelMenu.addEventListener('click', (e) => {
+    const opt = e.target.closest('.model-option');
+    if (opt) selectModel(opt.dataset.model);
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.model-wrap')) closeModelMenu();
+  });
+
+  /* ============================================================
+     THEME / SIDEBAR / WINDOW
+     ============================================================ */
+  function setTheme(theme) {
+    state.theme = theme;
+    document.documentElement.dataset.theme = theme;
+    themeBtn.innerHTML = icon(theme === 'light' ? 'moon' : 'sun');
+    const label = theme === 'light' ? '切换到深色主题' : '切换到浅色主题';
+    themeBtn.title = label;
+    themeBtn.setAttribute('aria-label', label);
+    try { localStorage.setItem('dsd-theme', theme); } catch (e) {}
+  }
+
+  themeBtn.addEventListener('click', () => setTheme(state.theme === 'light' ? 'dark' : 'light'));
+
+  function setSidebar(collapsed) {
+    state.sidebarCollapsed = collapsed;
+    app.classList.toggle('collapsed', collapsed);
+  }
+  $('#collapseBtn').addEventListener('click', () => setSidebar(true));
+  $('#expandBtn').addEventListener('click', () => setSidebar(false));
+  $('#newChatBtn').addEventListener('click', newConversation);
+
+  document.querySelectorAll('.win-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const map = { min: '最小化到托盘', max: '最大化 / 还原', close: '关闭窗口' };
+      toast(map[btn.dataset.win] + '（原型演示）');
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+      e.preventDefault();
+      setSidebar(!state.sidebarCollapsed);
+    }
+    if (e.key === 'Escape') closeModelMenu();
+  });
+
+  /* ============================================================
+     SCROLL BUTTON
+     ============================================================ */
+  chatScroll.addEventListener('scroll', () => {
+    const far = chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight > 240;
+    toBottomBtn.hidden = !far;
+  });
+  toBottomBtn.addEventListener('click', () => scrollToBottom(true));
+
+  /* ============================================================
+     INIT
+     ============================================================ */
+  function init() {
+    let savedTheme = null;
+    try { savedTheme = localStorage.getItem('dsd-theme'); } catch (e) {}
+    const params = new URLSearchParams(location.search);
+    const urlTheme = params.get('theme');
+    const theme = urlTheme === 'dark' || urlTheme === 'light' ? urlTheme : (savedTheme === 'dark' ? 'dark' : 'light');
+    setTheme(theme);
+    if (window.innerWidth < 960) setSidebar(true);
+    const startId = params.get('c');
+    if (startId && conversations.some((c) => c.id === startId)) state.activeId = startId;
+    if (params.get('fresh') === '1') {
+      const conv = { id: 'n' + Date.now(), title: '新对话', emoji: '💬', tint: 'brand', group: '今天', messages: [] };
+      conversations.unshift(conv);
+      state.activeId = conv.id;
+    }
+    renderConversations();
+    updateTopbarTitle();
+    renderChat();
+    autoSize();
+    updateSendState();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

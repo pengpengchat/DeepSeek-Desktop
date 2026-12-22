@@ -1,0 +1,21 @@
+* text=auto eol=lf
+
+# Windows scripts and C# sources prefer CRLF on checkout
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.cs text eol=crlf
+*.sln text eol=crlf
+*.csproj text eol=crlf
+
+# Workflows and docs stay LF
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+
+# Binary assets
+*.png binary
+*.ico binary
+*.webp binary
+*.zip binary

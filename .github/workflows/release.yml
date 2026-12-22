@@ -1,0 +1,95 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Semantic version to build (e.g. 1.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish GitHub Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $raw = if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
+            '${{ inputs.version }}'
+          } else {
+            '${{ github.ref_name }}'
+          }
+          $ver = $raw.TrimStart('v', 'V')
+          if ($ver -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') {
+            throw "Version must be SemVer (e.g. v1.1.0), got: $raw"
+          }
+          "version=$ver" >> $env:GITHUB_OUTPUT
+          "tag=v$ver" >> $env:GITHUB_OUTPUT
+          Write-Host "Release version: $ver"
+
+      - name: Build & package
+        shell: pwsh
+        run: .\build.ps1 -Version '${{ steps.ver.outputs.version }}' -Configuration Release
+
+      - name: Enrich release manifest
+        shell: pwsh
+        run: |
+          $path = 'dist\release-manifest.json'
+          $m = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+          $repo = '${{ github.repository }}'
+          $tag = '${{ steps.ver.outputs.tag }}'
+          $m | Add-Member -NotePropertyName repository -NotePropertyValue $repo -Force
+          $m | Add-Member -NotePropertyName release_url -NotePropertyValue "https://github.com/$repo/releases/download/$tag/$($m.artifact)" -Force
+          [System.IO.File]::WriteAllText(
+            $path,
+            ($m | ConvertTo-Json -Depth 6),
+            (New-Object System.Text.UTF8Encoding($false))
+          )
+
+      - name: Verify checksums before publishing
+        shell: pwsh
+        run: |
+          $m = Get-Content 'dist\release-manifest.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+          $artifact = Join-Path 'dist' $m.artifact
+          $h = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($h -ne $m.sha256.ToLowerInvariant()) { throw "Checksum mismatch" }
+          $sums = Get-Content 'dist\SHA256SUMS.txt' -Raw
+          if (-not $sums.Contains($h)) { throw "SHA256SUMS.txt mismatch" }
+          Write-Host "All checksums verified for $($m.version)"
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = '${{ steps.ver.outputs.tag }}'
+          $assets = @(
+            Get-ChildItem -LiteralPath 'dist' -File |
+              Where-Object { $_.Extension -eq '.zip' -or $_.Name -in @('SHA256SUMS.txt', 'release-manifest.json', 'VERSION') } |
+              ForEach-Object { $_.FullName }
+          )
+          & gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            & gh release upload $tag @assets --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed with $LASTEXITCODE" }
+          }
+          else {
+            & gh release create $tag --title "DeepSeek Desktop $tag" --generate-notes @assets
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed with $LASTEXITCODE" }
+          }

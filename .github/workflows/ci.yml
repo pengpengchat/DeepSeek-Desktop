@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build & Verify Package
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build and package
+        shell: pwsh
+        run: .\build.ps1 -Configuration Release
+
+      - name: Verify manifest checksum
+        shell: pwsh
+        run: |
+          $m = Get-Content 'dist\release-manifest.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+          $artifact = Join-Path 'dist' $m.artifact
+          if (-not (Test-Path $artifact)) { throw "Missing artifact: $artifact" }
+          $h = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($h -ne $m.sha256.ToLowerInvariant()) { throw "SHA256 mismatch: $h vs $($m.sha256)" }
+          Write-Host "Verified $($m.version) -> $h"
+
+      - name: Upload CI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepSeekDesktop-ci
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+            dist/release-manifest.json
+            dist/VERSION
+          if-no-files-found: error
