@@ -122,9 +122,15 @@ if (-not $SkipBuild) {
     }
 
     try {
-        $targets = if ($NoRestore) { '/t:Build' } else { '/t:Restore,Build' }
-        & $msbuild $Csproj $targets "/p:Configuration=$Configuration" '/p:Platform=AnyCPU' '/v:m' '/nologo'
-        if ($LASTEXITCODE -ne 0) { Write-Fail "MSBuild failed with exit code $LASTEXITCODE" }
+        # Restore and Build must be separate MSBuild invocations: NuGet-generated targets
+        # (e.g. WebView2's runtimes\win-*\native\WebView2Loader.dll copy rules) are only
+        # imported when the project is evaluated after obj\*.nuget.g.targets exists.
+        if (-not $NoRestore) {
+            & $msbuild $Csproj '/t:Restore' "/p:Configuration=$Configuration" '/p:Platform=AnyCPU' '/v:m' '/nologo'
+            if ($LASTEXITCODE -ne 0) { Write-Fail "MSBuild Restore failed with exit code $LASTEXITCODE" }
+        }
+        & $msbuild $Csproj '/t:Build' "/p:Configuration=$Configuration" '/p:Platform=AnyCPU' '/v:m' '/nologo'
+        if ($LASTEXITCODE -ne 0) { Write-Fail "MSBuild Build failed with exit code $LASTEXITCODE" }
     }
     finally {
         if ($origAssemblyInfo -ne $null) {
