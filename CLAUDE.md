@@ -7,7 +7,7 @@ For automated install / deployment contracts, see **[AGENTS.md](AGENTS.md)**.
 
 ```powershell
 # Preferred: build + portable package + checksums + manifest
-.\build.ps1 -Version 1.1.0
+.\build.ps1 -Version 1.2.0
 
 # Build only (Debug / Release) via MSBuild
 msbuild WindowsFormsApp1\WindowsFormsApp1.csproj -p:Configuration=Release -t:Restore,Build
@@ -32,8 +32,10 @@ Program.Main()
 | File | Role |
 |---|---|
 | `Program.cs` | Entry, single-instance Mutex, global exception handlers, crash log to `%LOCALAPPDATA%\DeepSeekDesktop\logs\`, Win32 activation |
-| `Form1.cs` | Chat window: WebView2 tabs, custom title/tab/status bars, loading/error card, theme switching, shortcuts, Registry-persisted window position, cosmetic skin CSS injection |
-| `TopBarForm.cs` | Floating bubble rendered via `WS_EX_LAYERED` + `UpdateLayeredWindow` (32bpp premultiplied alpha, no `TransparencyKey`, no child panels) — layered rendering eliminates hover flicker; global `Alt+Space` hotkey; tray icon & menus |
+| `Form1.cs` | Chat window: WebView2 tabs in a single merged top bar (52px), status bar, loading/error card, theme switching, customizable shortcut dispatch, Registry-persisted window position, cosmetic skin CSS injection |
+| `TopBarForm.cs` | Floating bubble rendered via `WS_EX_LAYERED` + `UpdateLayeredWindow` (32bpp premultiplied alpha, no `TransparencyKey`, no child panels) — layered rendering eliminates hover flicker; configurable global hotkey with live `RegisterHotKey` probing; tray icon & menus |
+| `HotkeyManager.cs` | 15 customizable hotkey actions, canonical formatting/parsing, Registry persistence, conflict validation (in-app duplicate, system reserved, bare-key input collision, external global hotkey occupation, web shortcut overlap) |
+| `HotkeySettingsForm.cs` | Hotkey editor with key-cap recording, real-time conflict banner, reset-to-defaults, immediate apply |
 | `BubbleTipForm.cs` | Self-drawn hover tip card (`WS_EX_NOACTIVATE + WS_EX_TRANSPARENT`, 450ms delay, mouse-transparent) replacing the flickering native balloon ToolTip |
 | `UiTheme.cs` | `Palette` (light/dark), `UiTheme`, `Gfx` (round rect, shadows, official whale logo), `UiFonts`, `MenuStyler` |
 | `ChromeControls.cs` | `BufferedPanel`, `ChromeButton`, `LoadingCard` |

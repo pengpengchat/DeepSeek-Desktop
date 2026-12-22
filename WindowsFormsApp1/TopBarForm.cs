@@ -28,13 +28,15 @@ namespace WindowsFormsApp1
 
         // ========== 热键 ==========
         private const uint MOD_ALT = 0x0001;
-        private const uint VK_SPACE = 0x20;
+        private const uint MOD_CONTROL = 0x0002;
+        private const uint MOD_SHIFT = 0x0004;
+        private const uint MOD_WIN = 0x0008;
         private const int WM_HOTKEY = 0x0312;
 
         // ========== Win32 API ==========
-        [DllImport("user32.dll")]
+        [DllImport("user32.dll", SetLastError = true)]
         private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
-        [DllImport("user32.dll")]
+        [DllImport("user32.dll", SetLastError = true)]
         private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
         [DllImport("user32.dll")]
@@ -560,12 +562,14 @@ namespace WindowsFormsApp1
             MenuStyler.Apply(trayMenu);
 
             var showItem = MenuStyler.Item("打开 DeepSeek", (s, e) => ShowMainForm());
+            var hotkeyItem = MenuStyler.Item("快捷键设置…", (s, e) => ShowHotkeySettings());
             var aboutItem = MenuStyler.Item("关于", (s, e) => ShowAboutDialog());
             var exitItem = MenuStyler.Item("退出", (s, e) => ExitApplication());
             exitItem.ForeColor = Color.FromArgb(0xE3, 0x5D, 0x5D);
 
             trayMenu.Items.Add(showItem);
             trayMenu.Items.Add(new ToolStripSeparator());
+            trayMenu.Items.Add(hotkeyItem);
             trayMenu.Items.Add(aboutItem);
             trayMenu.Items.Add(new ToolStripSeparator());
             trayMenu.Items.Add(exitItem);
@@ -573,7 +577,7 @@ namespace WindowsFormsApp1
             trayIcon = new NotifyIcon
             {
                 Icon = DeepSeekIcon.GetTrayIcon(),
-                Text = "DeepSeek 桌面版 | 点击气泡或 Alt+Space",
+                Text = "DeepSeek 桌面版 | " + GlobalHotkeyHint() + " 呼出",
                 ContextMenuStrip = trayMenu,
                 Visible = true
             };
@@ -589,12 +593,14 @@ namespace WindowsFormsApp1
             var toggleItem = MenuStyler.Item(mainFormVisible ? "隐藏窗口" : "显示窗口", (s, e) => ToggleMainForm());
             toggleItem.Font = new Font(UiFonts.Menu, FontStyle.Bold);
 
+            var hotkeyItem = MenuStyler.Item("快捷键设置…", (s, e) => ShowHotkeySettings());
             var aboutItem = MenuStyler.Item("关于 DeepSeek Desktop", (s, e) => ShowAboutDialog());
             var exitItem = MenuStyler.Item("退出", (s, e) => ExitApplication());
             exitItem.ForeColor = Color.FromArgb(0xE3, 0x5D, 0x5D);
 
             menu.Items.Add(toggleItem);
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(hotkeyItem);
             menu.Items.Add(aboutItem);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(exitItem);
@@ -602,14 +608,97 @@ namespace WindowsFormsApp1
             menu.Show(this, location);
         }
 
-        // ========== 全局热键 ==========
+        private void ShowHotkeySettings()
+        {
+            TipHide();
+            using (var dlg = new HotkeySettingsForm(this))
+            {
+                dlg.ShowDialog(this);
+            }
+            UpdateTrayText();
+        }
+
+        // ========== 全局热键（读取可自定义配置） ==========
+        public Keys CurrentGlobalHotkey
+        {
+            get { return HotkeyManager.Get(HotkeyAction.ToggleWindow); }
+        }
+
         private void RegisterHotKeyInternal()
         {
             try
             {
-                RegisterHotKey(this.Handle, HOTKEY_ID, MOD_ALT, VK_SPACE);
+                uint mod;
+                uint vk;
+                ToWin32Hotkey(HotkeyManager.Get(HotkeyAction.ToggleWindow), out mod, out vk);
+                if (vk != 0) RegisterHotKey(this.Handle, HOTKEY_ID, mod, vk);
             }
             catch { }
+        }
+
+        /// <summary>
+        /// 探测组合键能否被本进程注册为全局热键（用于冲突提醒）。
+        /// 探测期间临时注销当前热键，结束后立即恢复。
+        /// </summary>
+        public bool ProbeGlobalHotkey(Keys keys)
+        {
+            if (!IsHandleCreated) return true;
+            uint mod, vk;
+            ToWin32Hotkey(keys, out mod, out vk);
+            if (vk == 0) return false;
+            try
+            {
+                UnregisterHotKey(this.Handle, HOTKEY_ID);
+                bool ok = RegisterHotKey(this.Handle, HOTKEY_ID, mod, vk);
+                if (!ok) RegisterHotKeyInternal();
+                return ok;
+            }
+            catch { RegisterHotKeyInternal(); return false; }
+        }
+
+        /// <summary>应用新的全局热键；若被其它程序占用则保持旧热键并返回 occupied = true。</summary>
+        public bool ApplyGlobalHotkey(Keys keys, out bool occupied)
+        {
+            occupied = false;
+            if (!IsHandleCreated) return true;
+            uint mod, vk;
+            ToWin32Hotkey(keys, out mod, out vk);
+            if (vk == 0) { occupied = true; return false; }
+            try
+            {
+                UnregisterHotKey(this.Handle, HOTKEY_ID);
+                if (RegisterHotKey(this.Handle, HOTKEY_ID, mod, vk))
+                {
+                    UpdateTrayText();
+                    return true;
+                }
+                occupied = Marshal.GetLastWin32Error() == 1408; // ERROR_HOTKEY_ALREADY_REGISTERED
+                RegisterHotKeyInternal();
+                return false;
+            }
+            catch { RegisterHotKeyInternal(); occupied = true; return false; }
+        }
+
+        private static void ToWin32Hotkey(Keys keys, out uint mod, out uint vk)
+        {
+            mod = 0;
+            if ((keys & Keys.Control) != 0) mod |= MOD_CONTROL;
+            if ((keys & Keys.Alt) != 0) mod |= MOD_ALT;
+            if ((keys & Keys.Shift) != 0) mod |= MOD_SHIFT;
+            Keys code = keys & Keys.KeyCode;
+            if (code == Keys.LWin || code == Keys.RWin) { mod |= MOD_WIN; code = Keys.None; }
+            vk = (uint)code;
+        }
+
+        private string GlobalHotkeyHint()
+        {
+            return HotkeyManager.Format(HotkeyManager.Get(HotkeyAction.ToggleWindow));
+        }
+
+        private void UpdateTrayText()
+        {
+            if (trayIcon != null)
+                trayIcon.Text = "DeepSeek 桌面版 | " + GlobalHotkeyHint() + " 呼出";
         }
 
         protected override void WndProc(ref Message m)
@@ -666,13 +755,12 @@ namespace WindowsFormsApp1
             string msg =
                 "DeepSeek 桌面版 " + AppVersion.Display + "\n\n" +
                 "🟦 浮动气泡常驻桌面\n" +
-                "⌨️ Alt+Space 快速呼出\n" +
+                "⌨️ " + GlobalHotkeyHint() + " 快速呼出（可在设置中修改）\n" +
                 "🖱 拖动气泡调整位置\n\n" +
                 "基于 WebView2 · 为 Windows 优化\n\n" +
-                "快捷键：\n" +
-                "  Alt+Space   - 显示/隐藏窗口\n" +
+                "操作：\n" +
                 "  左键点击气泡 - 切换窗口\n" +
-                "  右键点击气泡 - 快捷菜单\n" +
+                "  右键点击气泡 - 快捷菜单 / 快捷键设置\n" +
                 "  拖拽气泡     - 调整位置";
 
             MessageBox.Show(msg, "关于 DeepSeek Desktop",

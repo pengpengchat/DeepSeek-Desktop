@@ -60,6 +60,7 @@ namespace WindowsFormsApp1
 
                 // 创建顶栏（传入主窗口引用），顶栏作为主窗体运行
                 var topBar = new TopBarForm(mainForm);
+                mainForm.TopBar = topBar;
 
                 // 运行顶栏（Application.Run 以顶栏为主窗体）
                 Application.Run(topBar);

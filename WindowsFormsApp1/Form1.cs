@@ -21,22 +21,23 @@ namespace WindowsFormsApp1
         private const string REGISTRY_PATH = @"Software\DeepSeekDesktop";
         private const string APP_NAME = "DeepSeek";
 
-        // ========== 界面尺寸（对应设计规范 3. 布局与空间规划） ==========
-        private const int TITLEBAR_HEIGHT = 50;
-        private const int TABSTRIP_HEIGHT = 46;
+        // ========== 界面尺寸（标签栏合并进顶部标题栏，仅保留单行顶栏） ==========
+        private const int TITLEBAR_HEIGHT = 52;
         private const int STATUSBAR_HEIGHT = 30;
-        private const int TAB_WIDTH = 178;
+        private const int BRAND_AREA_WIDTH = 132;   // 徽标 + 字标 + 分隔线
+        private const int TAB_WIDTH = 172;
+        private const int TAB_MIN_WIDTH = 96;
         private const int TAB_HEIGHT = 34;
         private const int WIN_BTN_SIZE = 32;
 
         // ========== 控件 ==========
         private BufferedPanel titleBar;
-        private BufferedPanel tabStripPanel;
         private BufferedPanel statusBar;
         private ChromeButton btnMinimize;
         private ChromeButton btnMaximize;
         private ChromeButton btnClose;
         private ChromeButton btnTheme;
+        private ChromeButton btnSettings;
         private ChromeButton btnAddTab;
         private LoadingCard loadingCard;
         private ToolTip tip;
@@ -56,6 +57,8 @@ namespace WindowsFormsApp1
 
         // ========== 顶栏控制的公共状态 ==========
         internal bool IsExplicitlyClosing { get; set; } = false;
+        /// <summary>由 Program 注入，用于全局快捷键注册与冲突探测。</summary>
+        public TopBarForm TopBar { get; set; }
 
         // ========== 自定义标题栏拖动 ==========
         private bool isDragging = false;
@@ -178,7 +181,7 @@ namespace WindowsFormsApp1
                 BackColor = p.ChromeBg
             };
             btnMaximize.Click += (s, e) => ToggleMaximize();
-            tip.SetToolTip(btnMaximize, "最大化 / 还原 (Ctrl+D)");
+            tip.SetToolTip(btnMaximize, "最大化 / 还原");
 
             btnClose = new ChromeButton
             {
@@ -190,21 +193,23 @@ namespace WindowsFormsApp1
             btnClose.Click += (s, e) => this.Hide();
             tip.SetToolTip(btnClose, "隐藏到系统托盘");
 
+            // 快捷键设置按钮
+            btnSettings = new ChromeButton
+            {
+                Glyph = ChromeGlyph.Settings,
+                Size = new Size(WIN_BTN_SIZE, WIN_BTN_SIZE),
+                BackColor = p.ChromeBg
+            };
+            btnSettings.Click += (s, e) => ShowHotkeySettings();
+            tip.SetToolTip(btnSettings, "快捷键设置（可自定义、冲突提醒）");
+
             titleBar.Controls.Add(btnTheme);
+            titleBar.Controls.Add(btnSettings);
             titleBar.Controls.Add(btnMinimize);
             titleBar.Controls.Add(btnMaximize);
             titleBar.Controls.Add(btnClose);
 
-            // ---- 标签栏 ----
-            tabStripPanel = new BufferedPanel
-            {
-                Height = TABSTRIP_HEIGHT,
-                Dock = DockStyle.Top,
-                BackColor = p.ChromeBg
-            };
-            tabStripPanel.Paint += TabStrip_Paint;
-            tabStripPanel.Resize += (s, e) => LayoutTabs();
-
+            // ---- 标签栏：合并进顶部标题栏，与品牌区、窗口按钮同一行 ----
             btnAddTab = new ChromeButton
             {
                 Glyph = ChromeGlyph.Plus,
@@ -213,9 +218,9 @@ namespace WindowsFormsApp1
                 BackColor = p.ChromeBg
             };
             btnAddTab.Click += (s, e) => { _ = AddTab(DEEPSEEK_WEB_URL, true); };
-            tip.SetToolTip(btnAddTab, "新建标签页 (Ctrl+T)");
+            tip.SetToolTip(btnAddTab, "新建标签页");
 
-            tabStripPanel.Controls.Add(btnAddTab);
+            titleBar.Controls.Add(btnAddTab);
 
             // ---- 状态栏 ----
             statusBar = new BufferedPanel
@@ -233,8 +238,7 @@ namespace WindowsFormsApp1
                 SubCaption = "正在连接 chat.deepseek.com"
             };
 
-            // ---- 添加到窗体（顺序即停靠顺序：状态栏 → 顶栏 → 标签栏） ----
-            this.Controls.Add(tabStripPanel);
+            // ---- 添加到窗体（单行顶栏，网页内容区从 titleBar.Height 开始） ----
             this.Controls.Add(titleBar);
             this.Controls.Add(loadingCard);
             this.Controls.Add(statusBar);
@@ -245,7 +249,7 @@ namespace WindowsFormsApp1
             LayoutTitleBarButtons();
         }
 
-        // ========== 标题栏按钮布局 ==========
+        // ========== 标题栏右侧按钮布局 ==========
         private void LayoutTitleBarButtons()
         {
             if (titleBar == null || btnClose == null) return;
@@ -255,9 +259,11 @@ namespace WindowsFormsApp1
             btnMaximize.Location = new Point(btnClose.Left - WIN_BTN_SIZE - 4, y);
             btnMinimize.Location = new Point(btnMaximize.Left - WIN_BTN_SIZE - 4, y);
             btnTheme.Location = new Point(btnMinimize.Left - WIN_BTN_SIZE - 14, y);
+            btnSettings.Location = new Point(btnTheme.Left - WIN_BTN_SIZE - 4, y);
+            LayoutTabs();
         }
 
-        // ========== 绘制标题栏：官方徽标 + 字标 + 版本胶囊 ==========
+        // ========== 绘制顶部单行栏：官方徽标 + 字标 + 分隔线 + 标签栏 + 窗口按钮 ==========
         private void TitleBar_Paint(object sender, PaintEventArgs e)
         {
             var g = e.Graphics;
@@ -266,38 +272,20 @@ namespace WindowsFormsApp1
             int cy = titleBar.Height / 2;
 
             // 官方鲸鱼徽标
-            const float logo = 28f;
-            Gfx.Logo(g, new RectangleF(16f, cy - logo / 2f, logo, logo), p.LogoInk);
+            const float logo = 26f;
+            Gfx.Logo(g, new RectangleF(14f, cy - logo / 2f, logo, logo), p.LogoInk);
 
-            // 字标
-            float brandX = 16f + logo + 8f;
+            // 字标（紧凑，为标签留出空间；版本信息显示在状态栏）
+            float brandX = 14f + logo + 7f;
             TextRenderer.DrawText(g, "DeepSeek", UiFonts.Brand,
-                new Rectangle((int)brandX, 0, 160, titleBar.Height), p.TextPrimary,
+                new Rectangle((int)brandX, 0, BRAND_AREA_WIDTH - (int)brandX - 4, titleBar.Height), p.TextPrimary,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-            int brandW = TextRenderer.MeasureText(g, "DeepSeek", UiFonts.Brand, new Size(1000, 100), TextFormatFlags.NoPadding).Width;
 
-            // 版本胶囊
-            string chip = "Desktop " + AppVersion.Display;
-            int chipW = TextRenderer.MeasureText(g, chip, UiFonts.Chip, new Size(1000, 100), TextFormatFlags.NoPadding).Width;
-            var chipRect = new RectangleF(brandX + brandW + 12f, cy - 10f, chipW + 16f, 20f);
-            Gfx.FillRound(g, p.Chip, chipRect, 10f);
-            TextRenderer.DrawText(g, chip, UiFonts.Chip,
-                new Rectangle((int)chipRect.X, (int)chipRect.Y, (int)chipRect.Width, (int)chipRect.Height), p.TextSecondary,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
-
-            // 底部分割线
+            // 品牌区与标签区之间的细分隔线
             using (var pen = new Pen(p.ChromeBorder))
             {
+                g.DrawLine(pen, BRAND_AREA_WIDTH - 6, 12, BRAND_AREA_WIDTH - 6, titleBar.Height - 12);
                 g.DrawLine(pen, 0, titleBar.Height - 1, titleBar.Width, titleBar.Height - 1);
-            }
-        }
-
-        // ========== 绘制标签栏底部分割线 ==========
-        private void TabStrip_Paint(object sender, PaintEventArgs e)
-        {
-            using (var pen = new Pen(UiTheme.P.ChromeBorder))
-            {
-                e.Graphics.DrawLine(pen, 0, tabStripPanel.Height - 1, tabStripPanel.Width, tabStripPanel.Height - 1);
             }
         }
 
@@ -310,9 +298,10 @@ namespace WindowsFormsApp1
             {
                 g.DrawLine(pen, 0, 0, statusBar.Width, 0);
             }
-            TextRenderer.DrawText(g, "就绪 · 按 Ctrl+R 刷新", UiFonts.Status,
-                new Rectangle(16, 1, 360, statusBar.Height - 1), p.TextTertiary,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, "就绪 · " + HotkeyManager.Format(HotkeyManager.Get(HotkeyAction.ToggleWindow)) + " 呼出 / " +
+                HotkeyManager.Format(HotkeyManager.Get(HotkeyAction.OpenSettings)) + " 快捷键设置", UiFonts.Status,
+                new Rectangle(16, 1, 520, statusBar.Height - 1), p.TextTertiary,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             TextRenderer.DrawText(g, "DeepSeek Desktop " + AppVersion.Display, UiFonts.Status,
                 new Rectangle(statusBar.Width - 336, 1, 320, statusBar.Height - 1), p.TextTertiary,
                 TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
@@ -332,11 +321,15 @@ namespace WindowsFormsApp1
 
                 if (webEnv == null)
                 {
-                    string userDataFolder = Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                        "DeepSeekDesktop",
-                        "WebView2Data"
-                    );
+                    // 可选：DEEPSEEK_DESKTOP_USER_DATA 环境变量指定隔离配置目录（用于截图 / 自动化测试）
+                    string customData = Environment.GetEnvironmentVariable("DEEPSEEK_DESKTOP_USER_DATA");
+                    string userDataFolder = !string.IsNullOrWhiteSpace(customData)
+                        ? customData
+                        : Path.Combine(
+                            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                            "DeepSeekDesktop",
+                            "WebView2Data"
+                        );
                     Directory.CreateDirectory(userDataFolder);
 
                     webEnv = await CoreWebView2Environment.CreateAsync(
@@ -440,7 +433,7 @@ namespace WindowsFormsApp1
             {
                 Width = TAB_WIDTH,
                 Height = TAB_HEIGHT,
-                Location = new Point(8, (TABSTRIP_HEIGHT - TAB_HEIGHT) / 2),
+                Location = new Point(BRAND_AREA_WIDTH + 2, (titleBar.Height - TAB_HEIGHT) / 2),
                 Cursor = Cursors.Default,
                 BackColor = UiTheme.P.ChromeBg,
                 Tag = tab
@@ -451,7 +444,7 @@ namespace WindowsFormsApp1
             tabPanel.MouseClick += TabItem_MouseClick;
 
             tab.TabButton = tabPanel;
-            tabStripPanel.Controls.Add(tabPanel);
+            titleBar.Controls.Add(tabPanel);
         }
 
         // ========== 绘制单个标签 ==========
@@ -555,22 +548,35 @@ namespace WindowsFormsApp1
             }
         }
 
-        // ========== 标签页布局 ==========
+        // ========== 标签页布局（单行顶栏内，自动压缩宽度避免遮挡窗口按钮） ==========
         private void LayoutTabs()
         {
-            int x = 8;
+            if (titleBar == null || btnSettings == null) return;
+
+            int tabLeft = BRAND_AREA_WIDTH + 2;
+            int tabRight = btnSettings.Left - 10;   // 不与右侧按钮组重叠
+            int available = Math.Max(0, tabRight - tabLeft);
+            int addBtnWidth = 30;
+            int gap = 4;
+            int count = Math.Max(1, tabs.Count);
+            int tabW = Math.Min(TAB_WIDTH, (available - addBtnWidth - gap - gap * count) / count);
+            if (tabW < TAB_MIN_WIDTH) tabW = Math.Min(TAB_MIN_WIDTH, Math.Max(48, (available - addBtnWidth - gap) / count));
+
+            int x = tabLeft;
+            int y = (titleBar.Height - TAB_HEIGHT) / 2;
             foreach (var tab in tabs)
             {
                 if (tab.TabButton != null)
                 {
-                    tab.TabButton.Location = new Point(x, (TABSTRIP_HEIGHT - TAB_HEIGHT) / 2);
-                    x += TAB_WIDTH + 4;
+                    tab.TabButton.Width = tabW;
+                    tab.TabButton.Location = new Point(x, y);
+                    x += tabW + gap;
                 }
             }
             if (btnAddTab != null)
             {
-                int addX = Math.Min(x + 4, Math.Max(8, tabStripPanel.Width - 42));
-                btnAddTab.Location = new Point(addX, (TABSTRIP_HEIGHT - 30) / 2);
+                btnAddTab.Visible = x + addBtnWidth <= tabRight + 2;
+                btnAddTab.Location = new Point(Math.Min(x, Math.Max(tabLeft, tabRight - addBtnWidth)), (titleBar.Height - 30) / 2);
             }
         }
 
@@ -588,7 +594,6 @@ namespace WindowsFormsApp1
                 this.Controls.SetChildIndex(loadingCard, idx++);
             }
             this.Controls.SetChildIndex(statusBar, idx++);
-            this.Controls.SetChildIndex(tabStripPanel, idx++);
             this.Controls.SetChildIndex(titleBar, idx++);
         }
 
@@ -651,7 +656,7 @@ namespace WindowsFormsApp1
             }
 
             tabs.RemoveAt(index);
-            tabStripPanel.Controls.Remove(tab.TabButton);
+            titleBar.Controls.Remove(tab.TabButton);
             tab.TabButton.Dispose();
             this.Controls.Remove(tab.WebView);
             tab.WebView.Dispose();
@@ -949,14 +954,12 @@ body { max-width: none !important; }
 
             titleBar.BackColor = p.ChromeBg;
             titleBar.Invalidate();
-            tabStripPanel.BackColor = p.ChromeBg;
-            tabStripPanel.Invalidate();
             statusBar.BackColor = p.ChromeBg;
             statusBar.Invalidate();
             loadingCard.BackColor = p.Canvas;
             loadingCard.Invalidate();
 
-            var chromeButtons = new Control[] { btnMinimize, btnMaximize, btnClose, btnTheme, btnAddTab };
+            var chromeButtons = new Control[] { btnMinimize, btnMaximize, btnClose, btnTheme, btnSettings, btnAddTab };
             for (int i = 0; i < chromeButtons.Length; i++)
             {
                 chromeButtons[i].BackColor = p.ChromeBg;
@@ -1170,7 +1173,7 @@ body { max-width: none !important; }
         {
             if (loadingCard == null) return;
 
-            int top = titleBar.Height + tabStripPanel.Height;
+            int top = titleBar.Height;
             int bottom = statusBar.Height;
             int areaHeight = Math.Max(0, this.ClientSize.Height - top - bottom);
 
@@ -1215,24 +1218,44 @@ body { max-width: none !important; }
             Form1_Resize(null, null);
         }
 
-        // ========== 快捷键支持 ==========
+        // ========== 快捷键支持（读取用户自定义配置） ==========
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            switch (keyData)
+            // 未加载时 Esc 才用于停止加载；加载完成后交还网页处理（避免拦截页面内弹窗关闭）
+            if (HotkeyManager.Get(HotkeyAction.StopLoading) == keyData)
             {
-                case Keys.F5:
-                case Keys.Control | Keys.R:
+                if (!isLoading) return base.ProcessCmdKey(ref msg, keyData);
+                try
+                {
+                    var core = ActiveTab?.WebView?.CoreWebView2;
+                    if (core != null) core.Stop();
+                }
+                catch { }
+                loadingCard.ShowSpinner = false;
+                loadingCard.Caption = "已取消加载";
+                loadingCard.SubCaption = "按 " + HotkeyManager.Format(HotkeyManager.Get(HotkeyAction.Refresh)) + " 重新加载";
+                loadingCard.Invalidate();
+                return true;
+            }
+
+            var action = HotkeyManager.Match(keyData);
+            if (!action.HasValue) return base.ProcessCmdKey(ref msg, keyData);
+
+            switch (action.Value)
+            {
+                case HotkeyAction.Refresh:
+                case HotkeyAction.Reload:
                     if (ActiveTab?.WebView?.CoreWebView2 != null)
                     {
                         ActiveTab.WebView.CoreWebView2.Navigate(DEEPSEEK_WEB_URL);
                     }
                     return true;
 
-                case Keys.Control | Keys.T:
+                case HotkeyAction.NewTab:
                     _ = AddTab(DEEPSEEK_WEB_URL, true);
                     return true;
 
-                case Keys.Control | Keys.W:
+                case HotkeyAction.CloseTabOrHide:
                     if (tabs.Count > 1)
                     {
                         CloseTab(ActiveTab?.TabButton);
@@ -1243,64 +1266,46 @@ body { max-width: none !important; }
                     }
                     return true;
 
-                case Keys.Control | Keys.Tab:
+                case HotkeyAction.NextTab:
                     if (tabs.Count > 1)
-                    {
                         SwitchTab((activeTabIndex + 1) % tabs.Count);
-                    }
                     return true;
 
-                case Keys.Control | Keys.Shift | Keys.Tab:
+                case HotkeyAction.PrevTab:
                     if (tabs.Count > 1)
-                    {
                         SwitchTab((activeTabIndex - 1 + tabs.Count) % tabs.Count);
-                    }
                     return true;
 
-                case Keys.Control | Keys.Q:
+                case HotkeyAction.Quit:
                     IsExplicitlyClosing = true;
                     Application.Exit();
                     return true;
 
-                case Keys.Control | Keys.D:
+                case HotkeyAction.ToggleMaximize:
                     ToggleMaximize();
                     return true;
 
-                case Keys.Escape:
-                    if (isLoading)
-                    {
-                        try
-                        {
-                            var core = ActiveTab?.WebView?.CoreWebView2;
-                            if (core != null) core.Stop();
-                        }
-                        catch { }
-                        loadingCard.ShowSpinner = false;
-                        loadingCard.Caption = "已取消加载";
-                        loadingCard.SubCaption = "按 F5 重新加载";
-                        loadingCard.Invalidate();
-                    }
-                    return true;
-
-                case Keys.Control | Keys.F:
+                case HotkeyAction.DevTools:
                     if (ActiveTab?.WebView?.CoreWebView2 != null)
-                    {
                         ActiveTab.WebView.CoreWebView2.OpenDevToolsWindow();
-                    }
                     return true;
 
-                case Keys.Alt | Keys.Left:
+                case HotkeyAction.Back:
                     if (ActiveTab?.WebView?.CoreWebView2 != null && ActiveTab.WebView.CoreWebView2.CanGoBack)
-                    {
                         ActiveTab.WebView.CoreWebView2.GoBack();
-                    }
                     return true;
 
-                case Keys.Alt | Keys.Right:
+                case HotkeyAction.Forward:
                     if (ActiveTab?.WebView?.CoreWebView2 != null && ActiveTab.WebView.CoreWebView2.CanGoForward)
-                    {
                         ActiveTab.WebView.CoreWebView2.GoForward();
-                    }
+                    return true;
+
+                case HotkeyAction.ToggleTheme:
+                    ToggleTheme();
+                    return true;
+
+                case HotkeyAction.OpenSettings:
+                    ShowHotkeySettings();
                     return true;
             }
 
@@ -1359,13 +1364,13 @@ body { max-width: none !important; }
                 var menu = new ContextMenuStrip();
                 MenuStyler.Apply(menu);
 
-                menu.Items.Add(MenuStyler.Item("刷新 (F5)", (s, a) =>
+                menu.Items.Add(MenuStyler.Item("刷新页面", (s, a) =>
                 {
                     if (ActiveTab?.WebView?.CoreWebView2 != null)
                         ActiveTab.WebView.CoreWebView2.Navigate(DEEPSEEK_WEB_URL);
                 }));
-                menu.Items.Add(MenuStyler.Item("新建标签页 (Ctrl+T)", (s, a) => { _ = AddTab(DEEPSEEK_WEB_URL, true); }));
-                menu.Items.Add(MenuStyler.Item("开发者工具 (Ctrl+F)", (s, a) =>
+                menu.Items.Add(MenuStyler.Item("新建标签页", (s, a) => { _ = AddTab(DEEPSEEK_WEB_URL, true); }));
+                menu.Items.Add(MenuStyler.Item("开发者工具", (s, a) =>
                 {
                     if (ActiveTab?.WebView?.CoreWebView2 != null)
                         ActiveTab.WebView.CoreWebView2.OpenDevToolsWindow();
@@ -1375,6 +1380,7 @@ body { max-width: none !important; }
                 menu.Items.Add(MenuStyler.Item(isMaximized ? "还原" : "最大化", (s, a) => ToggleMaximize()));
                 menu.Items.Add(MenuStyler.Item(UiTheme.IsDark ? "切换到浅色外观" : "切换到深色外观", (s, a) => ToggleTheme()));
                 menu.Items.Add(new ToolStripSeparator());
+                menu.Items.Add(MenuStyler.Item("快捷键设置…", (s, a) => ShowHotkeySettings()));
                 menu.Items.Add(MenuStyler.Item("关于 DeepSeek Desktop", (s, a) => ShowAboutDialog()));
 
                 menu.Show(this, e.Location);
@@ -1384,26 +1390,44 @@ body { max-width: none !important; }
             base.OnMouseClick(e);
         }
 
+        // ========== 快捷键设置入口 ==========
+        private void ShowHotkeySettings()
+        {
+            using (var dlg = new HotkeySettingsForm(TopBar))
+            {
+                dlg.ShowDialog(this);
+            }
+            statusBar.Invalidate();
+            TipRefresh();
+        }
+
+        private void TipRefresh()
+        {
+            if (tip == null || btnSettings == null) return;
+            tip.SetToolTip(btnSettings, "快捷键设置（当前全局：" +
+                HotkeyManager.Format(HotkeyManager.Get(HotkeyAction.ToggleWindow)) + "）");
+        }
+
         // ========== 关于对话框 ==========
         private void ShowAboutDialog()
         {
-            string message =
-                "DeepSeek 桌面版 " + AppVersion.Display + "\n\n" +
-                "基于 WebView2 的 DeepSeek AI 聊天客户端\n" +
-                "为 Windows 桌面优化的原生体验\n\n" +
-                "快捷键：\n" +
-                "  Alt+Space   - 全局呼出/隐藏\n" +
-                "  Ctrl+T      - 新建标签页\n" +
-                "  Ctrl+Tab    - 切换标签页\n" +
-                "  Ctrl+W      - 关闭当前标签页/窗口\n" +
-                "  F5 / Ctrl+R - 刷新页面\n" +
-                "  Alt+←/→    - 后退/前进\n" +
-                "  Ctrl+Q      - 退出应用\n" +
-                "  Ctrl+D      - 切换最大化\n" +
-                "  Ctrl+F      - 开发者工具\n\n" +
-                "DeepSeek Desktop — 让 AI 更贴近桌面";
+            var lines = new List<string>
+            {
+                "DeepSeek 桌面版 " + AppVersion.Display + "",
+                "",
+                "基于 WebView2 的 DeepSeek AI 聊天客户端",
+                "为 Windows 桌面优化的原生体验",
+                "",
+                "当前快捷键（可在设置中修改）："
+            };
+            foreach (var def in HotkeyManager.Definitions)
+            {
+                lines.Add("  " + HotkeyManager.Format(HotkeyManager.Get(def.Id)).PadRight(16) + "- " + def.Name);
+            }
+            lines.Add("");
+            lines.Add("DeepSeek Desktop — 让 AI 更贴近桌面");
 
-            MessageBox.Show(message, "关于 DeepSeek Desktop",
+            MessageBox.Show(string.Join("\n", lines.ToArray()), "关于 DeepSeek Desktop",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }

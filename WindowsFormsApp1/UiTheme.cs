@@ -141,7 +141,8 @@ namespace WindowsFormsApp1
         Sun,
         Moon,
         Plus,
-        Chat
+        Chat,
+        Settings
     }
 
     /// <summary>
@@ -329,6 +330,25 @@ namespace WindowsFormsApp1
                                 });
                                 using (var brush = new SolidBrush(ink))
                                     g.FillPath(brush, path);
+                            }
+                            break;
+                        }
+                    case ChromeGlyph.Settings:
+                        {
+                            // 齿轮：外圈 8 齿 + 中心镂空，1.3px 线性描边
+                            using (var pen = new Pen(ink, 1.35f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                            {
+                                for (int i = 0; i < 8; i++)
+                                {
+                                    double a = Math.PI / 4.0 * i;
+                                    float x1 = cx + (float)Math.Cos(a) * 5.4f;
+                                    float y1 = cy + (float)Math.Sin(a) * 5.4f;
+                                    float x2 = cx + (float)Math.Cos(a) * 7.1f;
+                                    float y2 = cy + (float)Math.Sin(a) * 7.1f;
+                                    g.DrawLine(pen, x1, y1, x2, y2);
+                                }
+                                g.DrawEllipse(pen, cx - 4.6f, cy - 4.6f, 9.2f, 9.2f);
+                                g.DrawEllipse(pen, cx - 1.9f, cy - 1.9f, 3.8f, 3.8f);
                             }
                             break;
                         }

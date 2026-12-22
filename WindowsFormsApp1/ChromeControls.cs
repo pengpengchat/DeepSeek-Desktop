@@ -26,8 +26,21 @@ namespace WindowsFormsApp1
         private bool hovered;
         private bool pressed;
 
-        public ChromeGlyph Glyph { get; set; }
-        public string Caption { get; set; }
+        private ChromeGlyph glyph;
+        private string caption;
+
+        public ChromeGlyph Glyph
+        {
+            get { return glyph; }
+            set { if (glyph != value) { glyph = value; Invalidate(); } }
+        }
+
+        public string Caption
+        {
+            get { return caption; }
+            set { if (caption != value) { caption = value; Invalidate(); } }
+        }
+
         public int Radius { get; set; }
         public bool Primary { get; set; }
         public bool CloseStyle { get; set; }

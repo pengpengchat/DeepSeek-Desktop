@@ -19,19 +19,19 @@
 
 ```powershell
 # 构建 Release + 打包 + 生成 SHA256SUMS.txt / release-manifest.json / VERSION
-.\build.ps1 -Version 1.1.0
+.\build.ps1 -Version 1.2.0
 
 # 仅打包已有构建目录（无 MSBuild 环境可用）
-.\build.ps1 -FromExisting .\WindowsFormsApp1\bin\Debug -Version 1.1.0 -Configuration Debug
+.\build.ps1 -FromExisting .\WindowsFormsApp1\bin\Debug -Version 1.2.0 -Configuration Debug
 
 # 从 GitHub Release 静默安装（最新稳定版）
 .\install.ps1 -Repo pengpengchat/DeepSeek-Desktop -Silent -ResultJson .\install-result.json
 
 # 从本地 zip 静默安装到指定目录（离线 / 测试 / Agent 沙箱）
-.\install.ps1 -FromLocal .\dist\DeepSeekDesktop-1.1.0-win.zip -InstallDir "$env:LOCALAPPDATA\Programs\DeepSeekDesktop" -Silent -NoLaunch -ResultJson .\install-result.json
+.\install.ps1 -FromLocal .\dist\DeepSeekDesktop-1.2.0-win.zip -InstallDir "$env:LOCALAPPDATA\Programs\DeepSeekDesktop" -Silent -NoLaunch -ResultJson .\install-result.json
 
 # 覆盖更新（原子替换，自动结束同目录旧进程）
-.\install.ps1 -FromLocal .\dist\DeepSeekDesktop-1.1.0-win.zip -Silent -NoLaunch
+.\install.ps1 -FromLocal .\dist\DeepSeekDesktop-1.2.0-win.zip -Silent -NoLaunch
 
 # 卸载（默认保留 WebView2 配置与登录态；-PurgeData 彻底清除）
 .\install.ps1 -Uninstall -Silent -ResultJson .\uninstall-result.json
@@ -46,13 +46,14 @@
 | `dist/release-manifest.json` | 机器可读元数据：version / artifact / sha256 / size_bytes / requirements / files |
 | `dist/VERSION` | 纯版本号字符串 |
 | `<InstallDir>\install.json` | 已安装版本、时间、sha256、repo、install_dir |
+| `HKCU\Software\DeepSeekDesktop\Hotkeys` | 用户自定义快捷键（`ActionId` → 规范组合键文本）；冲突检测会阻止重复/系统保留/被占用组合 |
 | `%LOCALAPPDATA%\DeepSeekDesktop\WebView2Data` | WebView2 用户数据（**不要删除，除非 -PurgeData**） |
 | `%LOCALAPPDATA%\DeepSeekDesktop\logs\crash-*.log` | 崩溃日志，排障必读 |
 
 ## 4. 发布流程
 
 1. 更新 `CHANGELOG.md`；如需固定版本号，更新 `AssemblyInfo.cs` 三处版本特性。
-2. `git tag v1.1.0 && git push origin v1.1.0`。
+2. `git tag v1.2.0 && git push origin v1.2.0`。
 3. `.github/workflows/release.yml` 自动：MSBuild Release → `build.ps1` → 注入 `repository` / `release_url` → 校验 SHA256 → `gh release create` 上传 `zip`、`SHA256SUMS.txt`、`release-manifest.json`、`VERSION`。
 4. `.github/workflows/ci.yml` 在 PR / 主分支推送时构建并校验校验和。
 
