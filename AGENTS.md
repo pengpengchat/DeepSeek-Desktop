@@ -10,7 +10,7 @@
 | 目标平台 | Windows 10 1809+ / Windows 11，AnyCPU，无需管理员权限 |
 | 入口 | `WindowsFormsApp1/Program.cs` → `Form1` + `TopBarForm` 双窗体 |
 | 版本来源 | `WindowsFormsApp1/Properties/AssemblyInfo.cs`（`AssemblyInformationalVersion`），UI 统一读 `AppVersion.Display` |
-| 发布配置 | `deploy.json`（`repo` 为占位 `OWNER/DeepSeek-Desktop`，部署前必须替换为真实仓库） |
+| 发布配置 | `deploy.json`（已配置 `pengpengchat/DeepSeek-Desktop`；fork 后需改为实际仓库） |
 | 许可证 | MIT，第三方非官方封装，不得宣称官方归属 |
 
 ## 2. 标准命令
@@ -25,7 +25,7 @@
 .\build.ps1 -FromExisting .\WindowsFormsApp1\bin\Debug -Version 1.1.0 -Configuration Debug
 
 # 从 GitHub Release 静默安装（最新稳定版）
-.\install.ps1 -Repo OWNER/DeepSeek-Desktop -Silent -ResultJson .\install-result.json
+.\install.ps1 -Repo pengpengchat/DeepSeek-Desktop -Silent -ResultJson .\install-result.json
 
 # 从本地 zip 静默安装到指定目录（离线 / 测试 / Agent 沙箱）
 .\install.ps1 -FromLocal .\dist\DeepSeekDesktop-1.1.0-win.zip -InstallDir "$env:LOCALAPPDATA\Programs\DeepSeekDesktop" -Silent -NoLaunch -ResultJson .\install-result.json

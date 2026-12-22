@@ -60,8 +60,8 @@ Program.Main()
 
 - `build.ps1` — non-interactive build + portable zip + `SHA256SUMS.txt` + `release-manifest.json` + `VERSION`.
 - `install.ps1` — install / update / uninstall with SHA256 verification, WebView2 bootstrap, shortcuts, `-Silent`, `-ResultJson`.
-- `deploy.json` — repository placeholder (`OWNER/DeepSeek-Desktop`) and default install dir.
+- `deploy.json` — configured repository (`pengpengchat/DeepSeek-Desktop`) and default install dir.
 - `.github/workflows/ci.yml` — PR/push build & checksum verification.
 - `.github/workflows/release.yml` — tag `v*` auto-builds and publishes GitHub Release assets.
 
-After pushing to GitHub, replace `OWNER/DeepSeek-Desktop` in `deploy.json` and `README.md` with the real repository path.
+If you fork this repository, update `pengpengchat/DeepSeek-Desktop` in `deploy.json` and `README.md` to your own repository path.

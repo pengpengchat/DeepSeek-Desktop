@@ -1,7 +1,7 @@
 # DeepSeek Desktop
 
-[![CI](https://github.com/OWNER/DeepSeek-Desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/DeepSeek-Desktop/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/DeepSeek-Desktop?label=release)](https://github.com/OWNER/DeepSeek-Desktop/releases)
+[![CI](https://github.com/pengpengchat/DeepSeek-Desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/pengpengchat/DeepSeek-Desktop/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/pengpengchat/DeepSeek-Desktop?label=release)](https://github.com/pengpengchat/DeepSeek-Desktop/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)](https://www.microsoft.com/windows)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -18,7 +18,7 @@
 在 PowerShell 中运行（**无需管理员权限**，自动校验 SHA256、创建开始菜单快捷方式、检测并安装 WebView2 运行时）：
 
 ```powershell
-irm "https://raw.githubusercontent.com/OWNER/DeepSeek-Desktop/main/install.ps1" | iex
+irm "https://raw.githubusercontent.com/pengpengchat/DeepSeek-Desktop/main/install.ps1" | iex
 ```
 
 指定版本 + 桌面快捷方式：
@@ -29,7 +29,7 @@ irm "https://raw.githubusercontent.com/OWNER/DeepSeek-Desktop/main/install.ps1" 
 
 ### 方式 B：下载便携包（Releases → Assets）
 
-1. 打开 [Releases](https://github.com/OWNER/DeepSeek-Desktop/releases)，下载 `DeepSeekDesktop-<版本>-win.zip`
+1. 打开 [Releases](https://github.com/pengpengchat/DeepSeek-Desktop/releases)，下载 `DeepSeekDesktop-<版本>-win.zip`
 2. 解压到任意文件夹（**务必保留 `runtimes\` 目录与 exe 同级**）
 3. 双击 `DeepSeekDesktop.exe` 即可；可用 `SHA256SUMS.txt` 校验完整性
 
@@ -43,10 +43,10 @@ irm "https://raw.githubusercontent.com/OWNER/DeepSeek-Desktop/main/install.ps1" 
 
 ```powershell
 # 安装到默认目录 %LOCALAPPDATA%\Programs\DeepSeekDesktop
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Repo OWNER/DeepSeek-Desktop -Silent -ResultJson .\install-result.json
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Repo pengpengchat/DeepSeek-Desktop -Silent -ResultJson .\install-result.json
 
 # 指定版本 / 目录 / 开机自启
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Repo OWNER/DeepSeek-Desktop -Version 1.1.0 -Silent -AddStartup -NoLaunch
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Repo pengpengchat/DeepSeek-Desktop -Version 1.1.0 -Silent -AddStartup -NoLaunch
 
 # 离线 / 内网：从本地 zip 安装
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -FromLocal .\dist\DeepSeekDesktop-1.1.0-win.zip -Silent -NoLaunch
@@ -59,7 +59,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall -Si
 - 打包与校验：`powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 1.1.0`
 - 完整 Agent 操作规范见 **[AGENTS.md](AGENTS.md)**。
 
-> **推送到自己的仓库后**，请把 `deploy.json` 中的 `"repo": "OWNER/DeepSeek-Desktop"` 和本 README 徽章/链接里的 `OWNER/DeepSeek-Desktop` 替换为实际仓库路径；Release 工作流会自动把真实仓库地址写入 `release-manifest.json`。
+> **Fork 到自己的仓库后**，请把 `deploy.json` 中的 `repo` 和本 README 徽章/链接里的 `pengpengchat/DeepSeek-Desktop` 替换为你的仓库路径；Release 工作流会自动把真实仓库地址写入 `release-manifest.json`。
 
 ---
 
